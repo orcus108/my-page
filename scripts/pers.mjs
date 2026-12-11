@@ -1,5 +1,6 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { SITE_CONFIG } from "./lib/site-config.mjs";
 
@@ -9,6 +10,10 @@ const GH_URL = SITE_CONFIG.profiles.github;
 const LINKEDIN_URL = SITE_CONFIG.profiles.linkedin;
 const WORKPRINT_VIDEO = "../assets/workprint-demo.mp4";
 const DEFAULT_DESCRIPTION = SITE_CONFIG.description;
+
+const MARK_START = [[20.2,17.8],[19.6,40.7],[21.7,71.6],[31,84.7],[33.2,88.2],[35.5,87.6],[37.6,84.2],[49.6,62],[62,35],[73.7,10.3],[44.8,100.8],[50,88.6],[63,57.8],[69.2,47.9],[71.1,44.6],[73.7,45.2],[74.3,48.3],[75.6,53.7],[73.3,75.4],[75.6,79.1],[77,81.5],[79.5,79.3],[81.5,76.8],[87.5,65.5],[98.5,44.6],[105.3,47.3],[103,67],[91.5,104],[98.7,115.6]].flat();
+// Same output as markPath() in the client script, so the logo paints before any JS runs.
+const MARK_START_D = (() => { const v = MARK_START; const parts = ["M" + v[0] + " " + v[1]]; for (let i = 2; i < 20; i += 6) parts.push("C" + v.slice(i, i + 6).join(" ")); parts.push("M" + v[20] + " " + v[21]); for (let i = 22; i < 58; i += 6) parts.push("C" + v.slice(i, i + 6).join(" ")); return parts.join(" "); })();
 
 const css = `
   @font-face{font-family:Geist;src:url("geist-latin.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
@@ -264,7 +269,7 @@ function breadcrumb(siteUrl, items) {
 function header(depth, active) {
   const root = "../".repeat(depth);
   const home = root || "./";
-  return `<header class="header"><a class="mark" href="${home}" aria-label="Vedant Misra home"><svg class="mark-motion" viewBox="0 0 128 128" aria-hidden="true"><path class="mark-motion-path"></path></svg><img class="mark-static" src="${root}assets/vm-mark.png" alt="" width="54" height="54"></a><nav class="nav" aria-label="Primary"><a href="${root}writing/"${active === "writing" ? ' aria-current="page"' : ""}>writing</a><a href="${root}projects/"${active === "projects" ? ' aria-current="page"' : ""}>projects</a><a href="${root}about/"${active === "about" ? ' aria-current="page"' : ""}>about</a><a href="mailto:${EMAIL}"${active === "contact" ? ' aria-current="page"' : ""}>contact</a></nav></header>`;
+  return `<header class="header"><a class="mark" href="${home}" aria-label="Vedant Misra home"><svg class="mark-motion" viewBox="0 0 128 128" aria-hidden="true"><path class="mark-motion-path" d="${MARK_START_D}"></path></svg><img class="mark-static" src="${root}assets/vm-mark.png" alt="" width="54" height="54"></a><nav class="nav" aria-label="Primary"><a href="${root}writing/"${active === "writing" ? ' aria-current="page"' : ""}>writing</a><a href="${root}projects/"${active === "projects" ? ' aria-current="page"' : ""}>projects</a><a href="${root}about/"${active === "about" ? ' aria-current="page"' : ""}>about</a><a href="mailto:${EMAIL}"${active === "contact" ? ' aria-current="page"' : ""}>contact</a></nav></header>`;
 }
 
 function subFooter(depth) {
@@ -272,12 +277,26 @@ function subFooter(depth) {
   return `<footer class="sub-footer"><span><span class="desktop-only">Junior @ IIT Madras · Building across AI, product, and design</span><span class="mobile-only">Junior at IIT Madras</span></span><span class="sub-footer-socials"><a href="mailto:${EMAIL}" aria-label="Email"><span class="contact-mark" aria-hidden="true">@</span></a><a href="${X_URL}" aria-label="X" target="_blank" rel="noopener noreferrer"><img src="${root}assets/email.png" alt=""></a></span></footer>`;
 }
 
+const JS_VERSION = createHash("sha256").update(js).digest("hex").slice(0, 10);
+const MINIFIED_CSS = css.replace(/\n\s*/g, "").trim();
+// Inlined so first paint needs no stylesheet round trip; the font url is rewritten to be page-relative.
+function inlineCss(root) {
+  return MINIFIED_CSS.replace('url("geist-latin.woff2")', `url("${root}assets/geist-latin.woff2")`);
+}
+// Fetch same-origin pages ahead of time and prerender on hover/touch so navigation feels instant.
+const SPECULATION_RULES = `<script type="speculationrules">${JSON.stringify({
+  prefetch: [{ where: { and: [{ href_matches: "/*" }, { not: { href_matches: "/assets/*" } }, { not: { selector_matches: "[target=_blank]" } }] }, eagerness: "eager" }],
+  prerender: [{ where: { and: [{ href_matches: "/*" }, { not: { href_matches: "/assets/*" } }, { not: { selector_matches: "[target=_blank]" } }] }, eagerness: "moderate" }],
+})}</script>`;
+// Load analytics only once a prerendered page is actually shown, so speculative loads are not counted as views.
+const ANALYTICS = `<script>(function(){function l(){var s=document.createElement("script");s.defer=true;s.src="/_vercel/insights/script.js";document.body.appendChild(s)}if(document.prerendering)document.addEventListener("prerenderingchange",l,{once:true});else l()})()</script>`;
+
 function shell({ title, body, depth = 0, active = "", includeHeader = true, footer = false, description = DEFAULT_DESCRIPTION, pathName = "/", siteUrl, image = "/assets/social-card.png", ogType = "website", publishedTime = "", modifiedTime = "", feedPath = "/feed.xml", structuredData = [] }) {
   const root = "../".repeat(depth);
   const fullTitle = title === "Vedant Misra" ? "Vedant Misra | Product builder making AI useful" : `${title} | Vedant Misra`;
   const canonical = absoluteUrl(siteUrl, pathName);
   const socialImage = absoluteUrl(siteUrl, image);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(fullTitle)}</title><meta name="description" content="${esc(description)}"><meta name="author" content="${esc(SITE_CONFIG.name)}"><meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"><link rel="canonical" href="${esc(canonical)}"><link rel="alternate" type="application/atom+xml" title="Writing by Vedant Misra" href="${esc(absoluteUrl(siteUrl, feedPath))}"><link rel="icon" href="${root}favicon.svg" type="image/svg+xml"><meta property="og:site_name" content="${esc(SITE_CONFIG.name)}"><meta property="og:title" content="${esc(fullTitle)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="${esc(ogType)}"><meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${esc(socialImage)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Vedant Misra, product builder"><meta property="og:locale" content="${esc(SITE_CONFIG.locale)}">${publishedTime ? `<meta property="article:published_time" content="${esc(publishedTime)}">` : ""}${modifiedTime ? `<meta property="article:modified_time" content="${esc(modifiedTime)}">` : ""}<meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="${esc(SITE_CONFIG.twitterHandle)}"><meta name="twitter:title" content="${esc(fullTitle)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(socialImage)}"><meta name="twitter:image:alt" content="Vedant Misra, product builder">${jsonLd(structuredData)}<link rel="stylesheet" href="${root}assets/pers.css?v=20260730-social-cache"></head><body><div class="site${footer ? " has-sub-footer" : ""}">${includeHeader ? header(depth, active) : ""}${body}${footer ? subFooter(depth) : ""}</div><script src="${root}assets/pers.js?v=20260730-social-cache"></script><script defer src="/_vercel/insights/script.js"></script></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(fullTitle)}</title><meta name="description" content="${esc(description)}"><meta name="author" content="${esc(SITE_CONFIG.name)}"><meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"><link rel="canonical" href="${esc(canonical)}"><link rel="alternate" type="application/atom+xml" title="Writing by Vedant Misra" href="${esc(absoluteUrl(siteUrl, feedPath))}"><link rel="icon" href="${root}favicon.svg" type="image/svg+xml"><meta property="og:site_name" content="${esc(SITE_CONFIG.name)}"><meta property="og:title" content="${esc(fullTitle)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="${esc(ogType)}"><meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${esc(socialImage)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Vedant Misra, product builder"><meta property="og:locale" content="${esc(SITE_CONFIG.locale)}">${publishedTime ? `<meta property="article:published_time" content="${esc(publishedTime)}">` : ""}${modifiedTime ? `<meta property="article:modified_time" content="${esc(modifiedTime)}">` : ""}<meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="${esc(SITE_CONFIG.twitterHandle)}"><meta name="twitter:title" content="${esc(fullTitle)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(socialImage)}"><meta name="twitter:image:alt" content="Vedant Misra, product builder">${jsonLd(structuredData)}<link rel="preload" href="${root}assets/geist-latin.woff2" as="font" type="font/woff2" crossorigin><style>${inlineCss(root)}</style>${SPECULATION_RULES}</head><body><div class="site${footer ? " has-sub-footer" : ""}">${includeHeader ? header(depth, active) : ""}${body}${footer ? subFooter(depth) : ""}</div><script defer src="${root}assets/pers.js?v=${JS_VERSION}"></script>${ANALYTICS}</body></html>`;
 }
 
 async function writeAtomFeed({ out, posts, siteUrl, route }) {
@@ -317,7 +336,10 @@ export async function buildPersSite({ rootDir, root, projects, posts, aboutHtml,
   await fs.writeFile(path.join(assets, "pers.css"), css);
   await fs.writeFile(path.join(assets, "pers.js"), js);
   const sourceAssets = path.join(rootDir, "content", "preview", "pers-assets");
-  for (const name of ["vm-mark.png", "email.png", "x.png", "github.png", "geist-latin.woff2", "workprint-demo.mp4", "workprint-demo-poster.jpg"]) await fs.copyFile(path.join(sourceAssets, name), path.join(assets, name));
+  for (const name of ["x.png", "github.png", "geist-latin.woff2", "workprint-demo.mp4", "workprint-demo-poster.jpg"]) await fs.copyFile(path.join(sourceAssets, name), path.join(assets, name));
+  // vm-mark renders at 28px at most and email.png at 18px; ship 3x versions instead of the 664px/320px originals.
+  await sharp(path.join(sourceAssets, "vm-mark.png")).resize(84, 84, { kernel: "lanczos3" }).png({ compressionLevel: 9, palette: false }).toFile(path.join(assets, "vm-mark.png"));
+  await sharp(path.join(sourceAssets, "email.png")).resize(54, 54, { kernel: "lanczos3" }).png({ compressionLevel: 9 }).toFile(path.join(assets, "email.png"));
   const socialSvg = `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg"><rect width="1200" height="630" fill="#fff"/><text x="150" y="267" font-family="Arial,Helvetica,sans-serif" font-size="64" font-weight="600" fill="#000">Vedant Misra</text><text x="150" y="335" font-family="Arial,Helvetica,sans-serif" font-size="32" fill="#555">product builder making powerful AI useful</text><text x="150" y="484" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#777">IIT Madras · Hyderabad, India</text></svg>`;
   await sharp(Buffer.from(socialSvg)).png().toFile(path.join(assets, "social-card.png"));
 
@@ -399,11 +421,23 @@ export async function buildPersSite({ rootDir, root, projects, posts, aboutHtml,
   }
 
   const highlights = JSON.parse(await fs.readFile(path.join(rootDir, "content", "preview", "highlights.json"), "utf8"));
+  await fs.mkdir(path.join(assets, "highlights"), { recursive: true });
+  const logoSrc = new Map();
+  for (const item of highlights) {
+    const rel = item.image.replace(/\.png$/i, ".webp");
+    const name = path.basename(rel);
+    try {
+      await sharp(path.join(out, rel)).resize(156, 156, { fit: "inside", withoutEnlargement: true }).webp({ quality: 90 }).toFile(path.join(assets, "highlights", name));
+      logoSrc.set(item.image, `assets/highlights/${name}`);
+    } catch {
+      logoSrc.set(item.image, rel);
+    }
+  }
   const milestoneRows = highlights.slice().reverse().map((item, index) => {
     const noteId = `milestone-note-${index}`;
     const logo = item.note
-      ? `<button class="milestone-logo" type="button" aria-expanded="false" aria-controls="${noteId}" aria-label="Show note for ${esc(normalCapitalization(item.title))}"><img src="${outputDir ? "../../" : "../"}${esc(item.image).replace(/\.png$/i, ".webp")}" alt="" width="52" height="52"></button>`
-      : `<div class="milestone-logo"><img src="${outputDir ? "../../" : "../"}${esc(item.image).replace(/\.png$/i, ".webp")}" alt="" width="52" height="52"></div>`;
+      ? `<button class="milestone-logo" type="button" aria-expanded="false" aria-controls="${noteId}" aria-label="Show note for ${esc(normalCapitalization(item.title))}"><img src="${outputDir ? "../../" : "../"}${esc(logoSrc.get(item.image))}" alt="" width="52" height="52" decoding="async"></button>`
+      : `<div class="milestone-logo"><img src="${outputDir ? "../../" : "../"}${esc(logoSrc.get(item.image))}" alt="" width="52" height="52" decoding="async"></div>`;
     const note = item.note ? `<div class="milestone-note" id="${noteId}"><div>${esc(normalCapitalization(item.note))}</div></div>` : "";
     return `<div class="milestone">${logo}<div class="milestone-copy"><div class="milestone-date">${esc(item.date)}</div><div class="milestone-title">${esc(normalCapitalization(item.title))}</div>${note}</div></div>`;
   }).join("");
