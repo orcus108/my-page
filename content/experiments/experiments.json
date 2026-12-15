@@ -9,5 +9,16 @@
       "label": "Compare with ordinary drag and drop",
       "back": "Back to relational drop"
     }
+  },
+  {
+    "slug": "missing-slider",
+    "number": "02",
+    "title": "The missing slider",
+    "question": "What if the control you need came from two versions you already made?",
+    "date": "2026-12-15",
+    "compare": {
+      "label": "Compare with an ordinary panel",
+      "back": "Back to sliders from versions"
+    }
   }
 ]
