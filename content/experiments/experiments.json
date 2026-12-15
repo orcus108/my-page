@@ -20,5 +20,16 @@
       "label": "Compare with an ordinary panel",
       "back": "Back to sliders from versions"
     }
+  },
+  {
+    "slug": "what-still-holds",
+    "number": "03",
+    "title": "What still holds",
+    "question": "What if changing one detail showed you which parts of your plan no longer work?",
+    "date": "2026-12-15",
+    "compare": {
+      "label": "Compare with a plain note",
+      "back": "Back to what still holds"
+    }
   }
 ]

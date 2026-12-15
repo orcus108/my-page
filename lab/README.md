@@ -23,6 +23,7 @@ A series of small interactive experiments, each testing one hypothesis about how
 |---|------|------------------------|--------|
 | 01 | [Relational drop](01-relational-drop/NOTES.md) | Showing what a drop would mean, by content, while you carry, turns carrying into a way of finding what matters | On the website's experiments page |
 | 02 | [The missing slider](02-missing-slider/NOTES.md) | A slider made by dropping one of your versions onto another, named after the difference and split when it overshoots, finds what you meant faster than controls named after properties | On the website's experiments page |
+| 03 | [What still holds](03-what-still-holds/NOTES.md) | If a plan shows which lines stop following when a detail changes, and why, people catch what a reread would miss and find assumptions they never wrote down | On the website's experiments page |
 
 Candidates: behaviour-based code review.
 

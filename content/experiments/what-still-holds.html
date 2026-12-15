@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What still holds</title>
+<meta name="description" content="An interaction experiment on a made-up family trip plan: change one detail, and the plan shows which lines no longer work, why, and what it had assumed without saying.">
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Geist;src:url("/assets/geist-latin.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+:root{color-scheme:light;--bg:#fff;--card:#fff;--card2:#f3f4f7;--line:rgba(20,20,40,.1);--line2:rgba(20,20,40,.26);--ink:#16161d;--mut:rgba(22,22,29,.58);--soft:rgba(22,22,29,.76);--acc:#1f6bff;--accbg:#eaf1ff;--sh:rgba(30,30,70,.08);--sh2:rgba(30,30,70,.16);--e:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Geist,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bar{display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line);position:relative;z-index:40}
+.embed .bar{display:none}
+.brand{flex:1;display:flex;gap:10px;align-items:baseline;white-space:nowrap;overflow:hidden}
+.brand b{font-weight:550;font-size:15px}.brand span{color:var(--mut);font-size:14px}
+.seg{display:flex;gap:20px;flex:none}
+.seg button{height:36px;padding:0;border:0;background:none;color:var(--mut);cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{color:var(--ink);font-weight:500}
+.tools{flex:1;display:flex;justify-content:flex-end;gap:8px;align-items:center;white-space:nowrap}
+.btn{height:36px;padding:0 14px;border:1px solid var(--line);background:var(--card);border-radius:8px;font-size:14px;font-weight:450;cursor:pointer}
+.btn:hover{border-color:var(--line2)}
+a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+#vp{position:absolute;left:0;right:0;top:56px;bottom:0;overflow:hidden;background:#f7f7f5}
+.embed #vp{top:0}
+#stage{position:absolute;left:0;top:0;width:1200px;height:760px;transform-origin:0 0;visibility:hidden}
+.fok #stage{visibility:visible}
+#lay{position:absolute;inset:0;pointer-events:none;z-index:60}
+
+/* the details */
+.facts{position:absolute;left:24px;top:24px;width:260px;z-index:4}
+.fh{font-size:12.5px;color:var(--mut);margin:0 0 8px;height:14px;line-height:14px}
+.fc{position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px 8px;margin:0 0 8px;box-shadow:0 1px 2px var(--sh)}
+.fc-l{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--soft);font-weight:500;height:16px}
+.fc-l i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.pis{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.pi{height:28px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12.5px;cursor:pointer;color:var(--soft);white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.pi:hover{border-color:var(--line2);color:var(--ink)}
+.pi[aria-pressed=true]{background:var(--b);border-color:var(--c);color:var(--d);font-weight:500}
+.wp[aria-pressed=false]{border-style:dashed;color:var(--mut)}
+.pi[disabled]{cursor:default}
+.fc-w{font-size:12px;color:var(--d);height:15px;line-height:15px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .25s}
+.fc-w.on{opacity:1}
+.hs{opacity:0;transition:opacity .3s}
+.hs.on{opacity:1}
+.hs-h{font-size:12.5px;color:var(--mut);margin:16px 0 8px;height:14px;line-height:14px}
+.hc{position:relative;border:1.5px dashed var(--line2);border-radius:12px;padding:7px 12px 7px;margin:0 0 7px;background:#fff;transition:border-color .3s,background .3s}
+.hc b{display:block;font-size:13px;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc span{display:block;font-size:12px;line-height:15px;color:var(--mut);margin-top:2px;transition:color .3s}
+.hc.br{border-color:var(--c);background:var(--b)}
+.hc.br span{color:var(--d)}
+.conv .hs,.conv .fc-w,.conv .stt{visibility:hidden}
+
+/* the plan */
+.plan{position:absolute;left:332px;top:24px;width:524px;height:712px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px var(--sh),0 16px 40px rgba(30,30,70,.06);overflow:hidden;z-index:3}
+.ill{display:block;width:524px;height:76px}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:14px 22px 4px}
+.ph h1{font-size:20px;font-weight:600;margin:0;line-height:1.2;letter-spacing:-.01em}
+.ph p{margin:2px 0 0;font-size:12.5px;color:var(--mut)}
+.stt{font-size:12.5px;color:var(--mut);white-space:nowrap;background:var(--card2);border-radius:999px;padding:3px 10px;margin-bottom:2px}
+.stt b{font-weight:550;color:var(--ink)}
+.day{padding:0 22px}
+.dh{font-size:12.5px;color:var(--mut);font-weight:500;height:30px;display:flex;align-items:flex-end;padding-bottom:5px;border-bottom:1px solid var(--line);margin-bottom:1px}
+.ln{position:relative;display:flex;align-items:center;gap:10px;height:34px;font-size:14px}
+.ic{flex:none;width:24px;height:24px;border-radius:7px;background:#f1f2f5;display:grid;place-items:center;color:#4b4b59;transition:opacity .3s var(--dl,0ms)}
+.ic svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.ic .fi{fill:currentColor;stroke:none}
+.lt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .3s var(--dl,0ms)}
+.ln.off .lt{color:rgba(22,22,29,.33)}
+.ln.off .ic{opacity:.38}
+.ln.hot .lt{color:rgba(22,22,29,.62)}
+.ln.x .lt{text-decoration:line-through;text-decoration-color:rgba(22,22,29,.45);color:var(--mut)}
+.ln.x .ic{opacity:.45}
+.kt{display:none;font-size:11.5px;color:var(--mut);white-space:nowrap}
+.ln.kept .kt{display:inline}
+.rs{display:none;border:0;background:none;padding:0;font-size:12.5px;color:var(--acc);cursor:pointer;white-space:nowrap}
+.ln.x:hover .rs,.rs:focus-visible{display:inline}
+
+/* why: notes in the margin */
+.notes{position:absolute;left:884px;top:24px;width:292px;height:712px;z-index:5}
+.ne{position:absolute;left:0;top:0;width:292px;padding:14px 16px;border:1.5px dashed rgba(20,20,40,.16);border-radius:12px;font-size:13px;line-height:1.45;color:var(--mut);opacity:0;transition:opacity .3s}
+.ne.on{opacity:1}
+.ne b{display:block;color:var(--ink);font-weight:500;margin-bottom:2px}
+.nt{position:absolute;left:0;top:0;width:292px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px var(--sh),0 10px 28px rgba(30,30,70,.08);padding:9px 12px 7px 15px;overflow:hidden;transition:transform .4s var(--e),opacity .2s}
+.nt:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c)}
+.nt.dim{opacity:.35}
+.cz{display:inline-block;max-width:100%;padding:0 8px;border-radius:999px;background:var(--b);color:var(--d);font-size:12px;font-weight:500;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nt-r{font-size:13px;line-height:1.4;margin:3px 0 0}
+.nt-r+.cz{margin-top:8px}
+.nt-a{display:flex;gap:14px;margin-top:4px}
+.nt-a button{border:0;background:none;padding:2px 0;font-size:12px;color:var(--mut);cursor:pointer;text-decoration:underline;text-decoration-color:rgba(22,22,29,.2);text-underline-offset:3px}
+.nt-a button:hover{color:var(--ink)}
+.tight .nt-a{display:none}.tight .nt:hover{z-index:2}.tight .nt:hover .nt-a{display:flex}
+
+/* threads */
+#thr{position:absolute;left:0;top:0;width:1200px;height:760px;overflow:visible;pointer-events:none;z-index:7}
+#thr g{transition:opacity .2s}
+#thr path{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#thr circle{stroke:#fff;stroke-width:1.5;transform-box:fill-box;transform-origin:center}
+#thr .cn path{stroke-dasharray:2 3;stroke-width:1.3}
+#thr.hl g{opacity:.13}#thr.hl g.on{opacity:1}
+
+/* shared overlays */
+.gc{position:absolute;left:0;top:0;z-index:80;pointer-events:none;opacity:0;transform-origin:3px 2px;will-change:transform,opacity}
+.gc svg{display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+.wh{position:absolute;left:0;top:0;font-size:13px;font-weight:500;color:var(--ink);background:rgba(255,255,255,.92);border-radius:999px;padding:3px 10px;box-shadow:0 4px 12px var(--sh);white-space:nowrap;opacity:0;transition:opacity .5s ease;pointer-events:none}
+.scrim{position:fixed;inset:0;background:rgba(22,22,40,.18);z-index:80;opacity:0;transition:opacity .2s}
+.scrim.on{opacity:1}
+.sheet{position:fixed;z-index:90;background:var(--card);border:1px solid var(--line);box-shadow:0 24px 64px var(--sh2);display:flex;flex-direction:column}
+.ql{top:68px;right:12px;bottom:12px;width:min(420px,calc(100vw - 24px));border-radius:12px;animation:inR .24s cubic-bezier(.2,.8,.2,1)}
+.embed .ql{top:12px}
+@keyframes inR{from{transform:translateX(24px);opacity:0}}
+.sh-h{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sh-h .ti{flex:1}.sh-h .ti b{display:block;font-size:15px;font-weight:550;line-height:1.3}.sh-h .ti span{font-size:13px;color:var(--mut)}
+.x{width:36px;height:36px;border-radius:8px;border:0;background:var(--card2);cursor:pointer;font-size:18px;line-height:1;flex:none}
+.sh-b{padding:16px;overflow:auto;flex:1;font-size:14px}
+.sh-b h4{margin:16px 0 4px;font-size:14px;font-weight:550}
+.sh-b h4:first-child{margin-top:0}
+.sh-b p{margin:0 0 8px}
+.sh-b ul{margin:4px 0 8px;padding-left:20px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 12px 10px 16px;border-radius:10px;font-size:14px;display:flex;gap:14px;align-items:center;z-index:120;opacity:0;pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.2,.8,.2,1);max-width:calc(100vw - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{background:none;border:0;color:inherit;font-weight:500;cursor:pointer;padding:6px 8px;border-radius:6px;text-decoration:underline;text-underline-offset:3px}
+.pop{position:fixed;top:62px;right:12px;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 76px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 24px 60px var(--sh2);z-index:95;padding:16px;animation:inD .2s ease}
+@keyframes inD{from{transform:translateY(-8px);opacity:0}}
+.pop h5{margin:14px 0 6px;font-size:13px;font-weight:500;color:var(--mut)}
+.pop h5:first-child{margin-top:0}
+.opt{display:flex;flex-direction:column;gap:4px}
+.opt button{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 12px;cursor:pointer;min-height:44px}
+.opt button[aria-pressed=true]{border-color:var(--acc);background:var(--accbg)}
+.opt button b{font-weight:500;display:block;font-size:14px}.opt button small{color:var(--mut);font-size:13px;display:block}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stat div{background:var(--card2);border-radius:8px;padding:8px 10px}
+.stat b{display:block;font-size:18px;font-weight:550}.stat span{font-size:12px;color:var(--mut)}
+.about{position:fixed;inset:0;z-index:110;display:grid;place-items:center;padding:16px;background:rgba(255,255,255,.8);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.ab{width:min(600px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 30px 80px var(--sh2);padding:26px 28px}
+.ab h1{font-size:24px;line-height:1.15;margin:0 0 10px;font-weight:550}
+.ab .lead{font-size:16px;line-height:1.55;margin:0 0 16px}
+.ab h2{font-size:14px;font-weight:550;margin:18px 0 6px}
+.ab p,.ab li{font-size:15px;line-height:1.5}
+.ab ul{padding-left:20px;margin:4px 0}
+.ab .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.ab .sim{background:var(--card2);border-radius:10px;padding:12px 14px;margin-top:10px;font-size:14px}
+.narrow{position:fixed;left:12px;right:12px;bottom:12px;z-index:100;background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;display:flex;gap:10px;align-items:center}
+.embed .narrow{display:none}
+.narrow button{background:none;border:1px solid currentColor;color:inherit;border-radius:6px;padding:6px 10px;cursor:pointer;flex:none}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+@media (max-width:760px){.brand span{display:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><b>What still holds</b><span>Lab 03</span></div>
+  <div class="seg" id="mode" role="group" aria-label="How the plan behaves">
+    <button id="m-rel" aria-pressed="true">Reads the plan</button>
+    <button id="m-conv" aria-pressed="false">Plain note</button>
+  </div>
+  <div class="tools">
+    <button class="btn" id="labBtn" aria-expanded="false">Lab</button>
+    <button class="btn" id="aboutBtn">About</button>
+    <a class="btn" href="../">Notes</a>
+  </div>
+</header>
+<main id="vp"><div id="stage">
+  <section class="facts" id="facts" aria-label="Trip details"></section>
+  <article class="plan" id="plan" aria-label="The plan"></article>
+  <aside class="notes" id="notes" aria-label="What no longer holds"><div class="ne" id="ne"><b>Nothing has broken yet</b>Change a detail on the left. Any line in the plan that stops working gets a note here, saying why.</div></aside>
+  <svg id="thr" viewBox="0 0 1200 760" aria-hidden="true"></svg>
+  <div id="lay"></div>
+</div></main>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo">Undo</button></div>
+
+<div class="about" id="about" hidden>
+  <div class="ab" role="dialog" aria-labelledby="abt">
+    <h1 id="abt">What still holds</h1>
+    <p class="lead">This is a plan for a four-day family trip to Kerala. Change any detail on the left, and the plan shows which lines no longer work, and why.</p>
+    <h2>Try</h2>
+    <ul>
+      <li>Add Paati, the grandmother, to the trip.</li>
+      <li>Move the dates to June.</li>
+      <li>Start from Bengaluru instead of Chennai. Nothing should break.</li>
+      <li>Switch to Plain note at the top and make the same changes.</li>
+    </ul>
+    <h2>The idea being tested</h2>
+    <p>In a document, changing one fact changes only that fact. Everything that depended on it quietly goes wrong, and you find out by rereading. Here each line knows what it rests on, including things nobody wrote down. Nothing rewrites itself: the plan shows what broke, and you decide what to do about it.</p>
+    <div class="sim"><b>What’s assumed.</b> The family and their plan are made up, and so is the intelligence: what each line depends on, and every reason, was written in advance. The places are real, but what’s said about them is simplified.</div>
+    <div class="row"><button class="btn" id="abNotes">Hypothesis and limits</button><button class="btn pri" id="abGo">Start</button></div>
+  </div>
+</div>
+
+<script>
+{
+const D=document,$=s=>D.querySelector(s),$$=s=>[...D.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const W0=1200,H0=760,KEY='lab03.v1',NS='http://www.w3.org/2000/svg';
+const EMBED=/[?&]embed(=|&|$)/.test(location.search);if(EMBED)D.documentElement.classList.add('embed');
+const n1=v=>(+v).toFixed(1);
+
+/* ---------------- the trip ---------------- */
+// Three details are written down. Each gets a colour, and everything that follows from it is drawn in that colour.
+const COL={when:{c:'#d0800f',b:'#fdf2e1',d:'#945808'},from:{c:'#12998a',b:'#e1f5f2',d:'#0b6a60'},who:{c:'#7b5cf0',b:'#f0ecfe',d:'#5333c2'}};
+const FACTS=[
+ {id:'when',l:'When',o:[['dec','28–31 Dec'],['jan','4–7 Jan'],['jun','14–17 Jun']]},
+ {id:'from',l:'Starting from',o:[['mas','Chennai'],['blr','Bengaluru'],['del','Delhi']]},
+ {id:'who',l:'Who’s coming',o:[['amma','Amma'],['appa','Appa'],['kabir','Kabir'],['me','Me'],['paati','Paati']]}];
+const DEF={when:'dec',from:'mas',who:{amma:true,appa:true,kabir:true,paati:false}};
+const label=(id,v)=>FACTS.find(F=>F.id===id).o.find(o=>o[0]===v)[1];
+const drv=f=>[['appa','Appa'],['kabir','Kabir']].filter(p=>f.who[p[0]]).map(p=>p[1]);
+const cnt=f=>1+['amma','appa','kabir','paati'].filter(k=>f.who[k]).length;
+const NUM=['nobody','one','two','three','four','five'];
+// Things the plan rests on without saying. Each one shows up the first time it stops being true.
+const HID={
+ dry:{p:'when',t:'It won’t be monsoon',why:f=>'June is monsoon in Kerala',b:f=>f.when==='jun'},
+ legs:{p:'who',t:'Everyone can manage a climb',why:f=>'Paati walks with a stick',b:f=>!!f.who.paati},
+ night:{p:'from',t:'Home is one night away by train',why:f=>'Delhi is about two days away',b:f=>f.from==='del'},
+ two:{p:'who',t:'Two of us can drive',why:f=>{const d=drv(f);return d.length?`Only ${d[0]} can drive now`:'Neither Appa nor Kabir is coming'},b:f=>drv(f).length<2},
+ one:{p:'who',t:'Someone coming can drive',why:f=>'Neither Appa nor Kabir is coming',b:f=>drv(f).length<1}};
+// The plan. Each line lists what it depends on: an unwritten assumption, or (for the houseboat) a written detail directly.
+const DAYS=[
+ ['Day 1 · Kochi',[
+  {id:'tr1',ic:'train',t:'Overnight train to Ernakulam the night before, 3-tier AC',d:[{on:'night',r:'From Delhi it’s about two days by train, not one night.'}]},
+  {id:'fk',ic:'pin',t:'Fort Kochi on foot: the fishing nets and the old streets'},
+  {id:'kk',ic:'star',t:'Kathakali at 6, then dinner by the water'}]],
+ ['Day 2 · Munnar',[
+  {id:'dr1',ic:'car',t:'Drive up to Munnar, about 4 hours',d:[{on:'one',r:'Nobody coming can drive.'}]},
+  {id:'hs',ic:'home',t:'Homestay above a tea estate, 90 steps up from the road',d:[{on:'legs',r:'The steps are the only way in, and there’s no rail.'}]},
+  {id:'tm',ic:'leaf',t:'Tea museum in the afternoon'}]],
+ ['Day 3 · Down to the backwaters',[
+  {id:'vw',ic:'hill',t:'Sunrise walk up to the estate viewpoint, about 2 hours',d:[{on:'dry',r:'In June the path is mud and leeches, and the estate closes it after heavy rain.'},{on:'legs',r:'Two hours uphill is too much with a stick.'}]},
+  {id:'dr2',ic:'car',t:'Drive down to Alappuzha, 5 hours, swapping drivers halfway',d:[{on:'one',r:'Nobody coming can drive.'},{on:'two',unless:'one',r:f=>`That’s five hours of ghat roads for ${drv(f)[0]} alone.`}]},
+  {id:'hb',ic:'boat',t:'Houseboat for the night, 2 bedrooms',d:[{on:'who',test:f=>cnt(f)>4,r:f=>`Two bedrooms sleep four, and you’re now ${NUM[cnt(f)]}.`}]}]],
+ ['Day 4 · Marari beach',[
+  {id:'sw',ic:'wave',t:'Swim at Marari beach',d:[{on:'dry',r:'The monsoon sea is rough, and lifeguards keep swimmers out.'}]},
+  {id:'fc',ic:'bowl',t:'Fish curry lunch at a beach shack'},
+  {id:'tr2',ic:'train',t:'Night train home from Ernakulam',d:[{on:'night',r:'Back to Delhi is about two days by train, not one night.'}]}]]];
+const LINES=DAYS.flatMap(d=>d[1]),LB={};LINES.forEach(L=>LB[L.id]=L);
+const hbOf=f=>{const h={};for(const k in HID)h[k]=!!HID[k].b(f);return h};
+function causes(L,f,hb){const cs=[];for(const d of L.d||[]){let on=d.test?d.test(f):hb[d.on];if(d.unless&&hb[d.unless])on=false;if(on)cs.push({on:d.on,r:typeof d.r==='function'?d.r(f):d.r})}return cs}
+const keyOf=cs=>cs.map(c=>c.on).sort().join('+');
+const colOf=k=>COL[HID[k]?HID[k].p:k];
+
+const IC={
+train:'<svg viewBox="0 0 16 16"><rect x="3.5" y="2" width="9" height="10" rx="2.3"/><path d="M3.5 7h9M5.8 12l-1.6 2.2M10.2 12l1.6 2.2"/><circle class="fi" cx="6" cy="9.6" r=".9"/><circle class="fi" cx="10" cy="9.6" r=".9"/></svg>',
+pin:'<svg viewBox="0 0 16 16"><path d="M8 14.5s4.6-4.1 4.6-7.9a4.6 4.6 0 0 0-9.2 0c0 3.8 4.6 7.9 4.6 7.9z"/><circle cx="8" cy="6.6" r="1.7"/></svg>',
+star:'<svg viewBox="0 0 16 16"><path d="M8 2.2l1.75 3.55 3.9.57-2.83 2.76.67 3.9L8 11.15l-3.49 1.83.67-3.9L2.35 6.32l3.9-.57z"/></svg>',
+car:'<svg viewBox="0 0 16 16"><path d="M2.5 11V8.4l1.5-3.3c.25-.55.8-.9 1.4-.9h5.2c.6 0 1.15.35 1.4.9l1.5 3.3V11a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8zM2.5 8.4h11"/><circle class="fi" cx="5.2" cy="10" r=".9"/><circle class="fi" cx="10.8" cy="10" r=".9"/></svg>',
+home:'<svg viewBox="0 0 16 16"><path d="M2.5 7.2L8 2.8l5.5 4.4v5.9a.6.6 0 0 1-.6.6H3.1a.6.6 0 0 1-.6-.6z"/><path d="M6.4 13.7V10h3.2v3.7"/></svg>',
+leaf:'<svg viewBox="0 0 16 16"><path d="M3 13.2C3 7.4 6.8 3.4 13.2 2.8c0 6.2-3.8 10.4-10.2 10.4z"/><path d="M3 13.2l5.6-5.6"/></svg>',
+hill:'<svg viewBox="0 0 16 16"><path d="M1.5 13l4.6-7.2 3 4.6 2-2.6 3.4 5.2z"/><circle cx="11.6" cy="4" r="1.4"/></svg>',
+boat:'<svg viewBox="0 0 16 16"><path d="M1.5 10h13l-1.7 2.9a1 1 0 0 1-.87.5H4.07a1 1 0 0 1-.87-.5z"/><path d="M4 10V7.4h8V10M4.6 7.4c.6-1.7 1.9-2.6 3.4-2.6s2.8.9 3.4 2.6"/></svg>',
+wave:'<svg viewBox="0 0 16 16"><path d="M1.5 6.2c1.6 0 1.6-1.5 3.25-1.5S6.4 6.2 8 6.2s1.6-1.5 3.25-1.5 1.6 1.5 3.25 1.5M1.5 10.8c1.6 0 1.6-1.5 3.25-1.5s1.65 1.5 3.25 1.5 1.6-1.5 3.25-1.5 1.6 1.5 3.25 1.5"/></svg>',
+bowl:'<svg viewBox="0 0 16 16"><path d="M2 8.2h12a6 6 0 0 1-12 0z"/><path d="M6.2 5.6c0-1 .8-1.3.8-2.3M9.4 5.6c0-1 .8-1.3.8-2.3"/></svg>'};
+const ILL='<svg class="ill" viewBox="0 0 524 76" aria-hidden="true"><rect width="524" height="76" fill="#e6f0f6"/><circle cx="446" cy="25" r="12" fill="#f3b24a"/><path d="M0 44C52 28 104 30 150 38s92-18 150-10 96 2 140-6 62 4 84 10v44H0z" fill="#b5dcb9"/><path d="M0 55c70-12 130-4 196-8s126-12 190-4 98-2 138 2v31H0z" fill="#71b889"/><rect y="61" width="524" height="15" fill="#5aa5d7"/><path d="M28 68h20M118 70h28M232 67h22M352 70h26M440 68h30" stroke="#a6d1ee" stroke-width="2" stroke-linecap="round"/><path d="M84 62c2-9 1-17-4-25M494 62c1-7 0-13-3-19" stroke="#5b4733" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M80 37c-7-3-14 0-18 5M80 37c5-6 13-7 18-3M80 37c-1-7-6-11-13-11M80 37c4-5 5-11 3-15M491 43c-6-2-11 0-14 4M491 43c4-5 10-5 14-2M491 43c-1-5-5-8-10-8" stroke="#2e7a4c" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M270 61h50l-5 6h-40z" fill="#7b5233"/><path d="M276 61v-6c11-5 27-5 38 0v6z" fill="#cf9150"/></svg>';
+
+/* ---------------- state ---------------- */
+const clone=o=>JSON.parse(JSON.stringify(o));
+function fresh(){return{mode:'rel',seen:false,why:true,pre:false,f:clone(DEF),seenH:[],kept:{},crossed:{},stats:{changes:0,flagged:0,found:0,kept:0,crossed:0}}}
+let st=fresh();
+if(!EMBED)try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.f&&s.f.who&&FACTS[0].o.some(o=>o[0]===s.f.when)&&FACTS[1].o.some(o=>o[0]===s.f.from)&&Array.isArray(s.seenH)&&s.kept&&s.crossed)st=Object.assign(fresh(),s,{seenH:s.seenH.filter(k=>HID[k])})}catch(e){}
+const save=()=>{if(!EMBED)try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}post()};
+const isDirty=()=>JSON.stringify(st.f)!==JSON.stringify(DEF)||Object.keys(st.crossed).length>0||Object.keys(st.kept).length>0||st.seenH.length>0;
+
+/* ---------------- building the page ---------------- */
+const factsEl=$('#facts'),plan=$('#plan'),notesEl=$('#notes'),svg=$('#thr'),lineEl={};
+function build(){
+ factsEl.innerHTML='<div class="fh">The details</div>'+FACTS.map(F=>`<div class="fc" id="fc-${F.id}" style="--c:${COL[F.id].c};--b:${COL[F.id].b};--d:${COL[F.id].d}"><div class="fc-l"><i></i>${F.l}</div><div class="pis" role="group" aria-label="${F.l}">${F.o.map(o=>`<button class="pi${F.id==='who'?' wp':''}" type="button" data-f="${F.id}" data-v="${o[0]}"${o[0]==='me'?' disabled':''} aria-pressed="false">${o[1]}</button>`).join('')}</div><div class="fc-w" id="fw-${F.id}"></div></div>`).join('')+'<div class="hs" id="hs"><div class="hs-h">Never written down</div><div id="hcs"></div></div>';
+ plan.innerHTML=ILL+'<div class="ph"><div><h1>Kerala trip</h1><p>Four days with family · nothing booked yet</p></div><div class="stt" id="stt"></div></div>'+DAYS.map(d=>`<section class="day"><div class="dh">${esc(d[0])}</div>${d[1].map(L=>`<div class="ln" data-line="${L.id}"><span class="ic">${IC[L.ic]}</span><span class="lt">${esc(L.t)}</span><span class="kt">Kept anyway</span><button class="rs" type="button" data-restore="${L.id}">Restore</button></div>`).join('')}</section>`).join('');
+ $$('.ln').forEach(el=>lineEl[el.dataset.line]=el)}
+
+/* ---------------- applying a change ---------------- */
+let R={hb:{},br:{},kept:new Set(),fr:[]},prevBr={};
+function apply(anim){
+ anim=anim&&!RM;
+ const f=st.f,rel=st.mode==='rel',hb=hbOf(f),fr=[];
+ if(rel)for(const k in HID)if(hb[k]&&!st.seenH.includes(k)){st.seenH.push(k);fr.push(k)}
+ const br={},kept=new Set();
+ if(rel)for(const L of LINES){const cs=causes(L,f,hb);if(!cs.length){delete st.kept[L.id];continue}if(st.crossed[L.id])continue;if(st.kept[L.id]===keyOf(cs)){kept.add(L.id);continue}br[L.id]=cs}
+ R={hb,br,kept,fr};
+ syncFacts(anim);
+ const arrive=drawThreads(anim);
+ syncLines(anim,arrive);
+ syncNotes(anim,arrive);
+ syncStatus(anim,arrive);
+ const nb=Object.keys(br).filter(id=>!prevBr[id]);prevBr=br;hl(null);save();return nb}
+
+function syncFacts(anim){
+ const rel=st.mode==='rel';
+ for(const b of $$('.pi')){const F=b.dataset.f,v=b.dataset.v;b.setAttribute('aria-pressed',String(F==='who'?(v==='me'||!!st.f.who[v]):st.f[F]===v))}
+ for(const F of FACTS){const w=$('#fw-'+F.id);let t='';
+  if(F.id==='who'){const ch=[];for(const k of ['paati','kabir','appa','amma'])if(!!st.f.who[k]!==DEF.who[k])ch.push(label('who',k)+(st.f.who[k]?' added':' not coming'));t=ch.join(' · ')}
+  else if(st.f[F.id]!==DEF[F.id])t='was '+label(F.id,DEF[F.id]);
+  if(t)w.textContent=t;w.classList.toggle('on',!!t)}
+ const list=st.pre?Object.keys(HID):st.seenH,hcs=$('#hcs');
+ $('#hs').classList.toggle('on',list.length>0);
+ for(const c of [...hcs.children])if(!list.includes(c.dataset.h)){if(anim&&!c.classList.contains('out')){c.classList.add('out');c.animate([{opacity:1},{opacity:0}],{duration:220,fill:'forwards'}).onfinish=()=>c.remove()}else if(!anim)c.remove()}
+ for(const k of list){let c=hcs.querySelector(`[data-h="${k}"]:not(.out)`);
+  if(!c){const p=colOf(k);c=D.createElement('div');c.className='hc';c.dataset.h=k;c.style.cssText=`--c:${p.c};--b:${p.b};--d:${p.d}`;c.innerHTML=`<b>${esc(HID[k].t)}</b><span></span>`;hcs.appendChild(c);
+   if(anim&&R.fr.includes(k))c.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:340,delay:110,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'})}
+  const on=R.hb[k];c.classList.toggle('br',on);c.querySelector('span').textContent=on?HID[k].why(st.f):'Holds'}}
+
+/* threads: from a detail, through the assumption that rested on it, to each line that no longer holds */
+const TH={},BX={when:16,from:11,who:6};
+const causeEl=k=>HID[k]?$(`#hcs [data-h="${k}"]:not(.out)`):$('#fc-'+k);
+const cy=(k,el)=>{const r=rectOf(el);return HID[k]?r.y+r.h/2:r.y+19};
+function elbow(x0,y0,lx,y1,x1){const dy=y1-y0;if(Math.abs(dy)<1)return `M${x0} ${n1(y0)}H${x1}`;const s=Math.sign(dy),r=Math.min(7,Math.abs(dy)/2);return `M${x0} ${n1(y0)}H${n1(lx-r)}Q${n1(lx)} ${n1(y0)} ${n1(lx)} ${n1(y0+s*r)}V${n1(y1-s*r)}Q${n1(lx)} ${n1(y1)} ${n1(lx+r)} ${n1(y1)}H${x1}`}
+function bracket(x,y0,bx,y1){const s=Math.sign(y1-y0)||1,r=Math.min(6,Math.abs(y1-y0)/2);return `M${x} ${n1(y0)}H${n1(bx+r)}Q${n1(bx)} ${n1(y0)} ${n1(bx)} ${n1(y0+s*r)}V${n1(y1-s*r)}Q${n1(bx)} ${n1(y1)} ${n1(bx+r)} ${n1(y1)}H${x}`}
+function makePath(w){const g=D.createElementNS(NS,'g'),p=D.createElementNS(NS,'path'),c=D.createElementNS(NS,'circle');c.setAttribute('r',w.cn?'2.4':'3.2');g.append(p,c);if(w.cn)g.classList.add('cn');svg.appendChild(g);const t={g,p,c};TH[w.key]=t;setPath(t,w);return t}
+function setPath(t,w){t.p.setAttribute('d',w.d);t.p.setAttribute('stroke',w.col);t.c.setAttribute('fill',w.col);t.c.setAttribute('cx',w.end[0]);t.c.setAttribute('cy',n1(w.end[1]));t.g.dataset.line=w.line||'';t.g.dataset.cause=w.cause||''}
+function dropPath(key,anim){const t=TH[key];delete TH[key];if(anim)t.g.animate([{opacity:1},{opacity:0}],{duration:220,fill:'forwards'}).onfinish=()=>t.g.remove();else t.g.remove()}
+function drawIn(t,dl,dur){const L=t.p.getTotalLength();t.p.style.strokeDasharray=L;t.p.animate([{strokeDashoffset:L},{strokeDashoffset:0}],{duration:dur,delay:dl,easing:'cubic-bezier(.45,0,.2,1)',fill:'backwards'}).onfinish=()=>{t.p.style.strokeDasharray=''};t.c.animate([{opacity:0,transform:'scale(.2)'},{opacity:1,transform:'none'}],{duration:200,delay:dl+dur-60,fill:'backwards'})}
+function drawThreads(anim){
+ const want=[],arrive={};
+ if(st.mode==='rel'){
+  for(const k in HID)if(R.hb[k]){const c=causeEl(k);if(!c)continue;const pk=HID[k].p,y1=cy(k,c);want.push({key:'^'+k,d:bracket(24,cy(pk,$('#fc-'+pk)),BX[pk],y1),col:colOf(k).c,end:[24,y1],cause:k,br:1})}
+  const by={};for(const id in R.br)for(const c of R.br[id])(by[c.on]=by[c.on]||[]).push(id);
+  // Lower causes take the lanes nearest the details, so their threads cross fewer others.
+  const ks=Object.keys(by).filter(causeEl).map(k=>({k,y:cy(k,causeEl(k))})).sort((a,b)=>b.y-a.y),n=ks.length;
+  ks.forEach((o,i)=>{const lx=308+(i-(n-1)/2)*8;for(const id of by[o.k]){const lr=rectOf(lineEl[id]),ly=lr.y+lr.h/2;want.push({key:o.k+'>'+id,d:elbow(284,o.y,lx,ly,332),col:colOf(o.k).c,end:[332,ly],cause:o.k,line:id})}})}
+ const keys=new Set(want.map(w=>w.key)),fresh=new Set();
+ for(const key in TH)if(!key.startsWith('c>')&&!keys.has(key))dropPath(key,anim);
+ for(const w of want){let t=TH[w.key];if(t){setPath(t,w);continue}t=makePath(w);if(!anim)continue;
+  const dl=w.br?(R.fr.includes(w.cause)?150:30):(fresh.has(w.cause)?470:40),dur=w.br?340:460;if(w.br)fresh.add(w.cause);drawIn(t,dl,dur);
+  if(w.line){const a=dl+dur-120;arrive[w.line]=arrive[w.line]?Math.min(arrive[w.line],a):a}}
+ return arrive}
+
+function syncLines(anim,arrive){for(const L of LINES){const el=lineEl[L.id],off=!!R.br[L.id];el.style.setProperty('--dl',(anim&&off&&!el.classList.contains('off')?(arrive[L.id]||60):0)+'ms');el.classList.toggle('off',off);el.classList.toggle('x',!!st.crossed[L.id]);el.classList.toggle('kept',R.kept.has(L.id))}}
+
+/* notes: one per line that no longer holds, beside it in the margin */
+const NT={};
+function noteHTML(id,cs){return cs.map(c=>{const col=colOf(c.on),name=HID[c.on]?HID[c.on].t:FACTS.find(F=>F.id===c.on).l;return `<span class="cz" style="--b:${col.b};--d:${col.d}">${esc(name)}</span><p class="nt-r">${esc(c.r)}</p>`}).join('')+`<div class="nt-a"><button type="button" data-keep="${id}">Keep anyway</button><button type="button" data-cross="${id}">Cross it out</button></div>`}
+function syncNotes(anim,arrive){
+ const show=st.mode==='rel'&&st.why,ids=show?LINES.map(L=>L.id).filter(id=>R.br[id]):[];
+ $('#ne').classList.toggle('on',st.mode==='rel'&&st.why&&!Object.keys(R.br).length&&!Object.keys(st.crossed).length&&!R.kept.size);
+ for(const id in NT)if(!ids.includes(id)){const n=NT[id];delete NT[id];if(anim)n.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'8px 0'}],{duration:200,easing:'ease-in',fill:'forwards'}).onfinish=()=>n.remove();else n.remove()}
+ for(const id of ids){let n=NT[id];if(!n){n=D.createElement('div');n.className='nt';n.dataset.line=id;notesEl.appendChild(n);NT[id]=n;n._new=true}
+  const html=noteHTML(id,R.br[id]);if(n._html!==html){n.innerHTML=html;n._html=html;n.style.setProperty('--c',colOf(R.br[id][0].on).c)}}
+ // Each note sits level with its line, pushed down when they'd overlap, and up if they'd run off the bottom.
+ // When they can't all fit, the buttons hide until you hover a note.
+ notesEl.classList.remove('tight');if(ids.reduce((a,id)=>a+NT[id].offsetHeight+8,0)>720)notesEl.classList.add('tight');
+ const items=ids.map(id=>{const lr=rectOf(lineEl[id]);return{id,n:NT[id],ly:lr.y+lr.h/2,want:lr.y+lr.h/2-24-20,h:NT[id].offsetHeight}});
+ let y=0;for(const it of items){it.y=Math.max(it.want,y);y=it.y+it.h+8}
+ let lim=712;for(let i=items.length-1;i>=0;i--){const it=items[i];if(it.y+it.h>lim)it.y=lim-it.h;lim=it.y-8}
+ const want={};
+ for(const it of items){const n=it.n,dl=(arrive[it.id]||0)+60;n._y=it.y;
+  if(n._new){n.style.transition='none';n.style.transform=`translateY(${n1(it.y)}px)`;n.offsetWidth;n.style.transition='';if(anim)n.animate([{opacity:0,translate:'10px 0'},{opacity:1,translate:'0 0'}],{duration:340,delay:dl,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'});n._new=false;n._dl=anim?dl:0}
+  else{n.style.transform=`translateY(${n1(it.y)}px)`;n._dl=0}
+  const ny=24+it.y+12;want['c>'+it.id]={key:'c>'+it.id,d:`M856 ${n1(it.ly)}C870 ${n1(it.ly)} 870 ${n1(ny)} 884 ${n1(ny)}`,col:colOf(R.br[it.id][0].on).c,end:[856,it.ly],line:it.id,cn:1,dl:n._dl}}
+ for(const key in TH)if(key.startsWith('c>')&&!want[key])dropPath(key,anim);
+ for(const key in want){const w=want[key];let t=TH[key];if(t){setPath(t,w);continue}t=makePath(w);if(anim)t.g.animate([{opacity:0},{opacity:1}],{duration:260,delay:w.dl,fill:'backwards'})}}
+
+function syncStatus(anim,arrive){const s=$('#stt'),n=Object.keys(R.br).length,total=LINES.length-Object.keys(st.crossed).length;
+ s.innerHTML=n?`<b>${n} of ${total}</b> lines don’t hold`:`All ${total} lines still hold`;
+ if(anim&&st.mode==='rel'){const dl=Math.max(200,...Object.values(arrive));s.animate([{transform:'scale(1)'},{transform:'scale(1.07)',background:'#fff3cf'},{transform:'scale(1)'}],{duration:420,delay:dl,easing:'ease-out'})}}
+
+/* hovering a line or its note lights up only its threads */
+let hot=null;
+function hl(id){if(id===hot)return;hot=id;svg.classList.toggle('hl',!!id);const cs=id&&R.br[id]?R.br[id].map(c=>c.on):[];
+ for(const k in TH){const g=TH[k].g;g.classList.toggle('on',!!id&&(g.dataset.line===id||(k.startsWith('^')&&cs.includes(g.dataset.cause))))}
+ for(const k in NT)NT[k].classList.toggle('dim',!!id&&k!==id);
+ for(const L of LINES)lineEl[L.id].classList.toggle('hot',L.id===id)}
+plan.addEventListener('pointerover',e=>{const l=e.target.closest('.ln.off');hl(l?l.dataset.line:null)});plan.addEventListener('pointerleave',()=>hl(null));
+notesEl.addEventListener('pointerover',e=>{const n=e.target.closest('.nt');hl(n?n.dataset.line:null)});notesEl.addEventListener('pointerleave',()=>hl(null));
+
+/* ---------------- what you can do ---------------- */
+function setFact(id,v){if(demo)endDemo(true);if(id==='who'){if(v==='me')return;st.f.who[v]=!st.f.who[v]}else{if(st.f[id]===v)return;st.f[id]=v}
+ hideWhisper();const h0=st.seenH.length,nb=apply(true);st.stats.changes++;st.stats.flagged+=nb.length;st.stats.found+=st.seenH.length-h0;save();renderLab()}
+factsEl.addEventListener('click',e=>{const b=e.target.closest('.pi');if(b&&!b.disabled)setFact(b.dataset.f,b.dataset.v)});
+notesEl.addEventListener('click',e=>{const k=e.target.closest('[data-keep]'),x=e.target.closest('[data-cross]');if(!k&&!x)return;const id=k?k.dataset.keep:x.dataset.cross,L=LB[id];
+ if(k){st.kept[id]=keyOf(causes(L,st.f,hbOf(st.f)));st.stats.kept++;apply(true);toast('Kept anyway',()=>{delete st.kept[id];apply(true)})}
+ else{st.crossed[id]=true;st.stats.crossed++;apply(true);toast('Crossed out',()=>{delete st.crossed[id];apply(true)})}});
+plan.addEventListener('click',e=>{const b=e.target.closest('[data-restore]');if(b){delete st.crossed[b.dataset.restore];apply(true)}});
+
+/* ---------------- stage geometry ---------------- */
+const vp=$('#vp'),stage=$('#stage'),lay=$('#lay');let scale=1;
+function fit(){const w=vp.clientWidth,h=vp.clientHeight;scale=Math.min(w/W0,h/H0,1.25);const ox=Math.max(0,(w-W0*scale)/2),oy=Math.max(0,(h-H0*scale)/2);stage.style.transform=`translate(${ox}px,${oy}px) scale(${scale})`;
+ const nw=$('#narrow');if(!EMBED&&scale<.62&&!st.narrowOk){if(!nw){const d=D.createElement('div');d.className='narrow';d.id='narrow';d.innerHTML='<span>This experiment is built for a wide window and a mouse or trackpad. Everything still works smaller.</span><button>OK</button>';d.querySelector('button').onclick=()=>{st.narrowOk=true;save();d.remove()};D.body.appendChild(d)}}else if(nw&&scale>=.62)nw.remove()}
+new ResizeObserver(fit).observe(vp);
+function rectOf(el){const r=el.getBoundingClientRect(),s=stage.getBoundingClientRect();return{x:(r.left-s.left)/scale,y:(r.top-s.top)/scale,w:r.width/scale,h:r.height/scale}}
+
+/* ---------------- toast, whisper ---------------- */
+let undoFn=null,toastT=0;
+function toast(msg,undo){$('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').hidden=!undo;const t=$('#toast');t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),undo?5200:2600)}
+$('#tundo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('#toast').classList.remove('on')};
+let whisper=null;
+function showWhisper(text,x,y){hideWhisper();const w=D.createElement('div');w.className='wh';w.textContent=text;lay.appendChild(w);w.style.transform=`translate(${n1(Math.max(8,x-w.offsetWidth/2))}px,${n1(y)}px)`;whisper=w;requestAnimationFrame(()=>{if(whisper===w)w.style.opacity=1})}
+function hideWhisper(){if(!whisper)return;const w=whisper;whisper=null;w.style.opacity=0;setTimeout(()=>w.remove(),500)}
+function whisperAt(v,text){if(st.mode!=='rel'||isDirty())return;const r=rectOf($(`.pi[data-v="${v}"]`));showWhisper(text,r.x+r.w/2,r.y+r.h+6)}
+
+/* ---------------- mode, lab, reset ---------------- */
+function syncMode(){$('#m-conv').setAttribute('aria-pressed',st.mode==='conv');$('#m-rel').setAttribute('aria-pressed',st.mode==='rel');D.documentElement.classList.toggle('conv',st.mode==='conv')}
+function setMode(m){if(m!=='conv'&&m!=='rel'||m===st.mode)return;if(demo)endDemo(true);st.mode=m;syncMode();apply(true);hideWhisper();toast(m==='conv'?'Plain note: the details change, and nothing else notices.':'Reads the plan: change a detail, and see what no longer holds.')}
+$('#m-conv').onclick=()=>setMode('conv');$('#m-rel').onclick=()=>setMode('rel');
+function resetAll(quiet){if(demo)endDemo(true);st=Object.assign(fresh(),{seen:true,mode:st.mode,why:st.why,pre:st.pre,narrowOk:st.narrowOk});apply(!quiet);if(!quiet)toast('Plan reset')}
+let pop=null;
+function closePop(){if(pop){pop.remove();pop=null;$('#labBtn').setAttribute('aria-expanded','false')}}
+$('#labBtn').onclick=e=>{e.stopPropagation();if(pop){closePop();return}$('#labBtn').setAttribute('aria-expanded','true');pop=D.createElement('div');pop.className='pop';D.body.appendChild(pop);renderLab();pop.addEventListener('pointerdown',e=>e.stopPropagation())};
+D.addEventListener('pointerdown',e=>{if(pop&&!e.target.closest('.pop')&&!e.target.closest('#labBtn'))closePop()});
+function renderLab(){if(!pop)return;const o=(g,on,b,s)=>`<button data-g="${g}" aria-pressed="${on}"><span><b>${b}</b><small>${s}</small></span></button>`,S=st.stats;
+ pop.innerHTML=`<h5>Reasons</h5><div class="opt">${o('why',st.why,'Explain why in the margin',st.why?'On. Turn off to test whether the reasons matter: lines still fade, but nothing says why.':'Off. Lines fade with no reason given.')}</div>
+ <h5>Unwritten assumptions</h5><div class="opt">${o('pre',st.pre,'List them all from the start',st.pre?'On: all five are listed before anything breaks.':'Off: each one appears the first time it stops being true.')}</div>
+ <h5>This session</h5><div class="stat"><div><b>${S.changes}</b><span>details changed</span></div><div><b>${S.flagged}</b><span>lines flagged</span></div><div><b>${S.found}</b><span>assumptions found</span></div></div>
+ <div class="opt" style="margin-top:12px"><button id="rst"><span><b>Reset the plan</b><small>Back to the original details, with nothing kept or crossed out.</small></span></button></div>`;
+ pop.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{st[b.dataset.g]=!st[b.dataset.g];apply(true);renderLab()});
+ pop.querySelector('#rst').onclick=()=>{closePop();resetAll()}}
+
+/* ---------------- about and notes ---------------- */
+let sheet=null;
+function closeSheet(){if(sheet){sheet.remove();sheet=null}const s=$('.scrim');if(s)s.remove()}
+function openSheet(html){closeSheet();const sc=D.createElement('div');sc.className='scrim';sc.onclick=closeSheet;D.body.appendChild(sc);requestAnimationFrame(()=>sc.classList.add('on'));sheet=D.createElement('div');sheet.className='sheet ql';sheet.setAttribute('role','dialog');sheet.innerHTML=html;D.body.appendChild(sheet);sheet.querySelector('[data-x]').onclick=closeSheet;sheet.querySelector('[data-x]').focus()}
+D.addEventListener('keydown',e=>{if(e.key==='Escape'){if(sheet)closeSheet();else if(pop)closePop();else if(!$('#about').hidden){$('#about').hidden=true;st.seen=true;save()}}});
+function showAbout(){$('#about').hidden=false;$('#abGo').focus()}
+$('#aboutBtn').onclick=showAbout;$('#abGo').onclick=()=>{$('#about').hidden=true;st.seen=true;save();setTimeout(playGhost,500)};
+$('#abNotes').onclick=()=>{$('#about').hidden=true;openSheet(`<div class="sh-h"><div class="ti"><b>Hypothesis and limits</b><span>Lab 03: what still holds</span></div><button class="x" data-x aria-label="Close">×</button></div><div class="sh-b">
+<h4>Hypothesis</h4><p>If a plan shows, the moment a detail changes, which lines no longer follow and why, you catch problems a reread would miss, without the plan being rewritten for you. And the breaks show you things the plan assumed that nobody wrote down.</p>
+<h4>Principles being tried</h4><ul><li>The intelligence is in how the document behaves, not in a chat beside it.</li><li>Nothing rewrites itself. The plan marks what broke; only you change it.</li><li>When nothing breaks, it says so: “All 12 lines still hold.”</li><li>Every flag gives its reason in one sentence.</li></ul>
+<h4>What this build can’t tell us</h4><ul><li>What each line depends on, and every reason, was written in advance. A real system would have to work it out, and could miss things or flag too much.</li><li>Twelve lines and three details is a small, tidy plan.</li><li>An unwritten assumption only shows up here when it breaks. A plan could rest on many that never do.</li><li>One person trying it on their own isn’t evidence of a general effect.</li></ul>
+<h4>Questions to bring back</h4><ul><li>Did a flag catch something you’d have missed on a reread?</li><li>Did the unwritten assumptions feel like something you knew, or something you learned?</li><li>Would you rather the plan fixed itself? What would you lose?</li><li>With the reasons off (Lab menu), do the faded lines still help?</li></ul></div>`)};
+
+/* ---------------- embed: messages to the page, first-visit demonstration ---------------- */
+function post(extra){if(!EMBED||parent===window)return;try{parent.postMessage(Object.assign({type:'lab:state',compare:st.mode==='conv',dirty:!demo&&isDirty()},extra||{}),location.origin)}catch(e){}}
+addEventListener('message',e=>{if(!EMBED||e.source!==parent||e.origin!==location.origin)return;const m=e.data||{};if(m.type==='lab:compare')setMode(m.on?'conv':'rel');else if(m.type==='lab:reset')resetAll();else if(m.type==='lab:visible')playGhost();else if(m.type==='lab:sleep'&&demo){endDemo(true);demoDone=false}else if(m.type==='lab:hello')post({ready:true})});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const easeIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const bez=(a,b,c,d,t)=>{const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d};
+let demo=null,demoDone=false,demoMoved=0;
+function anim(ms,fn,me){return new Promise(r=>{const t0=performance.now();const step=now=>{if(me.stop)return r();const t=Math.min(1,(now-t0)/ms);fn(easeIO(t));t<1?requestAnimationFrame(step):r()};requestAnimationFrame(step)})}
+// Paati joins: a climb and a houseboat stop working. Then the dates move to June, and the plan finds it had assumed dry weather.
+async function playGhost(){
+ if(demoDone||sheet||st.mode!=='rel'||isDirty())return;demoDone=true;
+ if(RM){whisperAt('paati','Try adding Paati');return}
+ const g=D.createElement('div');g.className='gc';g.innerHTML='<svg width="20" height="24" viewBox="0 0 20 24"><path d="M2.5 1.8v17.6l4.6-4.3 3.2 7.1 3-1.4-3.1-6.9 6.3-.3z" fill="#000" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';lay.appendChild(g);
+ const me={g,stop:false};demo=me;demoMoved=0;
+ let gx=0,gy=0;const at=(x,y,k)=>{gx=x;gy=y;g.style.transform=`translate(${n1(x-3)}px,${n1(y-2)}px) scale(${k||1})`};
+ const move=(ms,x,y,k,bend)=>{const x0=gx,y0=gy,bx=bend||0;return anim(ms,t=>at(bez(x0,x0+(x-x0)*.3+bx,x0+(x-x0)*.75+bx*.4,x,t),bez(y0,y0+(y-y0)*.2-Math.abs(bx)*.3,y0+(y-y0)*.8,y,t),k),me)};
+ const center=el=>{const r=rectOf(el);return{x:r.x+r.w/2,y:r.y+r.h/2}};
+ const p1=center($('.pi[data-v="paati"]'));
+ at(p1.x+190,p1.y+170);await anim(450,t=>{at(p1.x+190-50*t,p1.y+170-40*t);g.style.opacity=t},me);if(me.stop)return;
+ await move(700,p1.x+4,p1.y+3,1,-30);if(me.stop)return;
+ at(gx,gy,.86);await sleep(150);if(me.stop)return;st.f.who.paati=true;apply(true);at(gx,gy,1);
+ await sleep(3000);if(me.stop)return;
+ const p2=center($('.pi[data-v="jun"]'));await move(800,p2.x+4,p2.y+3,1,40);if(me.stop)return;
+ at(gx,gy,.86);await sleep(150);if(me.stop)return;st.f.when='jun';apply(true);at(gx,gy,1);
+ await sleep(400);if(me.stop)return;await move(600,p2.x+60,p2.y+120,1,-20);if(me.stop)return;
+ await sleep(3000);if(me.stop)return;
+ if(demo===me)endDemo()}
+// A demonstration always ends where it started: the visitor makes their own changes.
+function endDemo(quiet){if(!demo)return;const me=demo,g=me.g;me.stop=true;demo=null;g.style.transition='opacity .3s';g.style.opacity=0;setTimeout(()=>g.remove(),330);
+ st=Object.assign(fresh(),{seen:st.seen,mode:'rel',why:st.why,pre:st.pre,stats:st.stats,narrowOk:st.narrowOk});apply(!quiet);post();if(!quiet)setTimeout(()=>whisperAt('del','Now try starting from Delhi'),700)}
+D.addEventListener('pointerdown',e=>{if(demo)endDemo();hideWhisper();post({touch:true})},true);
+D.addEventListener('pointermove',e=>{if(!demo||!e.isTrusted)return;demoMoved+=Math.abs(e.movementX||0)+Math.abs(e.movementY||0);if(demoMoved>240)endDemo()},true);
+
+/* ---------------- boot ---------------- */
+build();syncMode();fit();apply(false);
+function boot(){apply(false);D.documentElement.classList.add('fok');fit();
+ if(EMBED)post({ready:true});else if(!st.seen)showAbout();else setTimeout(playGhost,800)}
+(D.fonts&&D.fonts.load?Promise.race([D.fonts.load('400 15px Geist'),sleep(1500)]):Promise.resolve()).then(boot,boot);
+window.__lab={get st(){return st},playGhost,setFact,setMode,apply,LINES,HID};
+}
+</script>
+</body>
+</html>
