@@ -27,4 +27,4 @@ Candidates: emergent controls, behaviour-based code review.
 
 ## Publishing
 
-Experiments live in the website repo under `content/experiments/`: one self-contained HTML file each, plus an entry in `experiments.json` (slug, number, title, one-line question). The site's black-and-white page frames each one; inside its frame, each experiment uses color freely.
+Experiments live in the website repo under `content/experiments/`: one self-contained HTML file each, a markdown file of notes for visitors, a looping recording and its first frame (`<slug>.mp4`, `<slug>.jpg`) for small and touch screens, and an entry in `experiments.json` (slug, number, title, one-line question). The notes page shows the experiment live above the notes. The site's black-and-white page frames each one; inside its frame, each experiment uses color freely.

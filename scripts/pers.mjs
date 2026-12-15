@@ -23,13 +23,13 @@ const css = `
   body{margin:0;background:var(--paper);font-size:16px;font-weight:400;line-height:1.45}
   a{color:inherit;text-decoration:none}
   a:hover,a:focus-visible{text-decoration:underline;text-underline-offset:3px}
-  :where(.nav,.link-list,.collection-list,.socials,.contact-card) a,.back,.statement a{display:inline-block;transition:transform 140ms ease-out,opacity 140ms ease-out}
+  :where(.nav,.link-list,.collection-list,.socials,.contact-card) a,.back,.statement a,.experiment-head h2 a,.experiment-controls a{display:inline-block;transition:transform 140ms ease-out,opacity 140ms ease-out}
   a:focus-visible{transition-duration:0s}
   .mark{transition:transform 120ms ease-out}
   @media(hover:hover){
-    :where(.nav,.link-list,.collection-list,.socials,.contact-card) a:hover,.back:hover,.statement a:hover{transform:translateX(2px)}
+    :where(.nav,.link-list,.collection-list,.socials,.contact-card) a:hover,.back:hover,.statement a:hover,.experiment-head h2 a:hover,.experiment-controls a:hover{transform:translateX(2px)}
   }
-  :where(.nav,.link-list,.collection-list,.socials,.contact-card) a:active,.back:active,.statement a:active{transform:translateX(2px) scale(.98)}
+  :where(.nav,.link-list,.collection-list,.socials,.contact-card) a:active,.back:active,.statement a:active,.experiment-head h2 a:active,.experiment-controls a:active{transform:translateX(2px) scale(.98)}
   .mark:active{transform:scale(.98)}
   img{display:block;max-width:100%}
   .mobile-only{display:none}
@@ -142,18 +142,24 @@ const css = `
   .experiment+.experiment{margin-top:132px}
   .experiment-head{display:grid;grid-template-columns:196px 1fr;column-gap:96px;margin-bottom:26px}
   .experiment-number{font-size:16px;line-height:21px;color:var(--muted);font-variant-numeric:tabular-nums}
-  .experiment-head h2{font-size:16px;line-height:21px;font-weight:450;margin:0}
+  .experiment-head h1,.experiment-head h2{font-size:16px;line-height:21px;font-weight:450;margin:0}
   .experiment-head p{font-size:16px;line-height:21px;color:var(--muted);margin:2px 0 0;max-width:464px;text-wrap:pretty}
   .experiment-stage,.experiment-controls{width:var(--stage);margin-left:calc((100% - var(--stage)) / 2)}
-  .experiment-stage{position:relative;aspect-ratio:1200/760;border:1px solid var(--line);border-radius:3px;overflow:hidden;background:var(--paper)}
+  .experiment-stage{position:relative;aspect-ratio:1200/760;border:1px solid var(--line);border-radius:3px;overflow:hidden;background:var(--paper);filter:grayscale(1);transition:filter 700ms cubic-bezier(.22,1,.36,1);view-transition-class:experiment-frame}
+  .experiment-stage.is-awake{filter:grayscale(0)}
   .experiment-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
   .experiment-controls{display:flex;align-items:center;gap:22px;padding-top:12px;font-size:14px;line-height:20px}
   .experiment-controls button{appearance:none;border:0;background:none;padding:0;min-height:28px;font:inherit;color:var(--muted);cursor:pointer;transition:color 140ms ease-out,opacity 140ms ease-out}
   .experiment-controls button:hover{color:var(--ink)}
   .experiment-controls button:focus-visible{outline:1px solid currentColor;outline-offset:4px}
-  .experiment-controls .experiment-reset{margin-left:auto}
-  .experiment-head .experiment-mobile{display:none;font-size:14px;line-height:20px;margin:12px 0 0}
-  @media (max-width:999px),(max-height:559px),(pointer:coarse){.experiment-stage,.experiment-controls{display:none}.experiment-head .experiment-mobile{display:block}}
+  .experiment-controls a{color:var(--muted);transition:color 140ms ease-out,transform 140ms ease-out}
+  .experiment-controls a:hover{color:var(--ink)}
+  .experiment-controls-end{display:flex;align-items:center;gap:22px;margin-left:auto}
+  .experiment-solo{margin-top:70px}
+  .experiment-notes{padding-top:84px}
+  .experiment-recording{display:none;margin:0}
+  .experiment-recording video{display:block;width:100%;height:auto;aspect-ratio:4/3;border:1px solid var(--line);border-radius:3px;background:#f7f7f5 center/cover no-repeat}
+  @media (max-width:999px),(max-height:559px),(pointer:coarse){.experiment-stage,.experiment-controls [data-compare],.experiment-controls [data-reset],.experiment-controls .experiment-fullscreen{display:none}.experiment-recording{display:block}.experiment-recording,.experiment-controls{width:auto;margin-left:0}.experiment-controls:not(:has(a:not(.experiment-fullscreen))){display:none}}
   @media(max-width:720px){
     .site{width:min(100% - 40px,560px)}
     .desktop-only{display:none}.mobile-only{display:inline}
@@ -169,13 +175,14 @@ const css = `
     .writing-collection .collection-item-summary{display:none}
     .article-layout{gap:30px}.article-meta{margin-bottom:4px}.article h1{font-size:22px}.prose{font-size:15px}
     .about-collection{padding-bottom:24px}.about-collection+.sub-footer{margin-top:24px}
-    .experiment{margin-top:56px}.experiment+.experiment{margin-top:64px}.experiment-head{grid-template-columns:1fr;row-gap:6px;margin-bottom:0}
+    .experiment{margin-top:56px}.experiment+.experiment{margin-top:64px}.experiment-head{grid-template-columns:1fr;row-gap:6px;margin-bottom:20px}
     .about-highlights{margin-top:42px}.about-highlights-hint{display:inline}.about-highlights-hint .mobile-only{display:inline-block}.milestone{grid-template-columns:46px 1fr;gap:16px}.milestone-logo{width:46px;height:46px}.milestones::before{left:22.5px;top:23px;bottom:23px}
   }
   @media(max-width:430px){.site{width:calc(100% - 32px)}.nav{font-size:14px}.home-footer{font-size:11px}}
   @view-transition{navigation:auto}
   ::view-transition-old(root){animation:pers-out 180ms ease-in both}
   ::view-transition-new(root){animation:pers-in 210ms ease-out both}
+  ::view-transition-group(*.experiment-frame){animation-duration:460ms;animation-timing-function:cubic-bezier(.22,1,.36,1)}
   @keyframes pers-out{to{opacity:0;transform:translateY(-4px)}}
   @keyframes pers-in{from{opacity:0;transform:translateY(4px)}}
   @keyframes timeline-hint{0%,22%,100%{opacity:1}38%,70%{opacity:0}86%{opacity:1}}
@@ -184,6 +191,7 @@ const css = `
     *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
     .about-highlights-hint .desktop-only,.about-highlights-hint .mobile-only{animation:none!important;opacity:1}
     ::view-transition-old(root),::view-transition-new(root){animation:none!important}
+    ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
   }
 `;
 
@@ -207,16 +215,28 @@ const js = `
   var markStart=[[20.2,17.8],[19.6,40.7],[21.7,71.6],[31,84.7],[33.2,88.2],[35.5,87.6],[37.6,84.2],[49.6,62],[62,35],[73.7,10.3],[44.8,100.8],[50,88.6],[63,57.8],[69.2,47.9],[71.1,44.6],[73.7,45.2],[74.3,48.3],[75.6,53.7],[73.3,75.4],[75.6,79.1],[77,81.5],[79.5,79.3],[81.5,76.8],[87.5,65.5],[98.5,44.6],[105.3,47.3],[103,67],[91.5,104],[98.7,115.6]].flat();
   var markInfinity=[[64,64],[48,36],[20,36],[20,64],[20,92],[48,92],[64,64],[64,64],[64,64],[64,64],[64,64],[80,36],[108,36],[108,64],[108,92],[80,92],[64,64],[64,64],[64,64],[64,64],[64,64],[64,64],[64,64],[64,64],[64,64],[64,64],[64,64],[64,64],[64,64]].flat();
   function markPath(v){return 'M'+v[0]+' '+v[1]+' C'+v[2]+' '+v[3]+' '+v[4]+' '+v[5]+' '+v[6]+' '+v[7]+' C'+v[8]+' '+v[9]+' '+v[10]+' '+v[11]+' '+v[12]+' '+v[13]+' C'+v[14]+' '+v[15]+' '+v[16]+' '+v[17]+' '+v[18]+' '+v[19]+' M'+v[20]+' '+v[21]+' C'+v[22]+' '+v[23]+' '+v[24]+' '+v[25]+' '+v[26]+' '+v[27]+' C'+v[28]+' '+v[29]+' '+v[30]+' '+v[31]+' '+v[32]+' '+v[33]+' C'+v[34]+' '+v[35]+' '+v[36]+' '+v[37]+' '+v[38]+' '+v[39]+' C'+v[40]+' '+v[41]+' '+v[42]+' '+v[43]+' '+v[44]+' '+v[45]+' C'+v[46]+' '+v[47]+' '+v[48]+' '+v[49]+' '+v[50]+' '+v[51]+' C'+v[52]+' '+v[53]+' '+v[54]+' '+v[55]+' '+v[56]+' '+v[57]}
+  // Experiments: one frame is awake (in color, live) at a time; the rest are still and grey.
+  // A frame wakes when it is the most visible one and over 55% on screen, and stays awake until under 35% (5% once touched).
+  // The demonstration starts once an awake frame is 90% on screen; a frame that falls asleep mid-demonstration plays it again on waking.
+  // A frame can load before this script runs and miss its own ready message, so the page also asks each frame (lab:hello).
+  var labs=[];
   document.querySelectorAll('.experiment').forEach(function(section){
-    var frame=section.querySelector('iframe');if(!frame)return;
-    var compare=section.querySelector('[data-compare]'),reset=section.querySelector('[data-reset]'),ready=false,seen=false,played=false,timer;
-    function send(message){if(frame.contentWindow)frame.contentWindow.postMessage(message,location.origin)}
-    function play(){if(ready&&seen&&!played){played=true;send({type:'lab:visible'})}}
-    window.addEventListener('message',function(event){if(event.source!==frame.contentWindow||event.origin!==location.origin)return;var data=event.data||{};if(data.type!=='lab:state')return;if(data.ready)ready=true;if(compare){compare.dataset.on=data.compare?'1':'';compare.textContent=data.compare?compare.dataset.back:compare.dataset.label}if(reset)reset.hidden=!data.dirty;play()});
-    if(compare)compare.addEventListener('click',function(){send({type:'lab:compare',on:!compare.dataset.on})});
-    if(reset)reset.addEventListener('click',function(){send({type:'lab:reset'})});
-    if('IntersectionObserver' in window)new IntersectionObserver(function(entries){entries.forEach(function(entry){window.clearTimeout(timer);if(entry.intersectionRatio>=.9)timer=window.setTimeout(function(){seen=true;play()},350)})},{threshold:[0,.9,1]}).observe(frame);
+    var frame=section.querySelector('iframe'),stage=section.querySelector('.experiment-stage');if(!frame||!stage)return;
+    var compare=section.querySelector('[data-compare]'),reset=section.querySelector('[data-reset]');
+    var lab={stage:stage,ratio:0,ready:false,awake:stage.classList.contains('is-awake'),keep:.35,timer:0};
+    lab.send=function(message){if(frame.contentWindow)frame.contentWindow.postMessage(message,location.origin)};
+    labs.push(lab);
+    window.addEventListener('message',function(event){if(event.source!==frame.contentWindow||event.origin!==location.origin)return;var data=event.data||{};if(data.type!=='lab:state')return;if(data.ready)lab.ready=true;if(data.touch&&!lab.awake){lab.keep=.05;labs.forEach(function(other){setAwake(other,other===lab)})}if(compare){compare.dataset.on=data.compare?'1':'';compare.textContent=data.compare?compare.dataset.back:compare.dataset.label}if(reset)reset.hidden=!data.dirty;demo(lab)});
+    if(compare)compare.addEventListener('click',function(){lab.send({type:'lab:compare',on:!compare.dataset.on})});
+    if(reset)reset.addEventListener('click',function(){lab.send({type:'lab:reset'})});
+    lab.send({type:'lab:hello'});
   });
+  function setAwake(lab,on){if(lab.awake===on)return;lab.awake=on;lab.stage.classList.toggle('is-awake',on);if(!on){lab.keep=.35;lab.send({type:'lab:sleep'})}demo(lab)}
+  function demo(lab){if(!lab.awake||!lab.ready||lab.ratio<.9){window.clearTimeout(lab.timer);lab.timer=0;return}if(!lab.timer)lab.timer=window.setTimeout(function(){lab.timer=0;if(lab.awake&&lab.ratio>=.9)lab.send({type:'lab:visible'})},350)}
+  function pick(){var current=null,best=null;labs.forEach(function(lab){if(lab.awake)current=lab;if(!best||lab.ratio>best.ratio)best=lab});var next=current&&current.ratio>=current.keep?current:null;if(best&&best!==next&&best.ratio>=.55&&(!next||best.ratio>next.ratio))next=best;labs.forEach(function(lab){setAwake(lab,lab===next)});labs.forEach(demo)}
+  var recordings=document.querySelectorAll('.experiment-recording video'),stillQuery=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
+  if(recordings.length){if((stillQuery&&stillQuery.matches)||!('IntersectionObserver' in window))recordings.forEach(function(video){video.controls=true;video.preload='metadata'});else{var recordingObserver=new IntersectionObserver(function(entries){entries.forEach(function(entry){var video=entry.target;if(entry.intersectionRatio>=.5){var playing=video.play();if(playing&&playing.catch)playing.catch(function(){video.controls=true})}else video.pause()})},{threshold:[0,.5,1]});recordings.forEach(function(video){recordingObserver.observe(video)})}}
+  if(labs.length){if('IntersectionObserver' in window){var steps=[];for(var step=0;step<=20;step++)steps.push(step/20);var observer=new IntersectionObserver(function(entries){entries.forEach(function(entry){labs.forEach(function(lab){if(lab.stage===entry.target)lab.ratio=entry.intersectionRatio})});pick()},{threshold:steps});labs.forEach(function(lab){observer.observe(lab.stage)})}else labs.forEach(function(lab){lab.stage.classList.add('is-awake')})}
   document.querySelectorAll('.mark').forEach(function(mark){var line=mark.querySelector('.mark-motion-path');if(!line)return;var values=markStart.slice(),frame;line.setAttribute('d',markPath(values));function move(destination){window.cancelAnimationFrame(frame);var from=values.slice(),began=performance.now();function tick(now){var progress=Math.min((now-began)/260,1),eased=1-Math.pow(1-progress,4);values=from.map(function(n,index){return n+(destination[index]-n)*eased});line.setAttribute('d',markPath(values));if(progress<1)frame=window.requestAnimationFrame(tick)}frame=window.requestAnimationFrame(tick)}mark.addEventListener('pointerenter',function(){if(markMotionQuery&&markMotionQuery.matches)move(markInfinity)});mark.addEventListener('pointerleave',function(){if(markMotionQuery&&markMotionQuery.matches)move(markStart)})});
 `;
 
@@ -298,7 +318,7 @@ function breadcrumb(siteUrl, items) {
 function header(depth, active) {
   const root = "../".repeat(depth);
   const home = root || "./";
-  return `<header class="header"><a class="mark" href="${home}" aria-label="Vedant Misra home"><svg class="mark-motion" viewBox="0 0 128 128" aria-hidden="true"><path class="mark-motion-path" d="${MARK_START_D}"></path></svg><img class="mark-static" src="${root}assets/vm-mark.png" alt="" width="54" height="54"></a><nav class="nav" aria-label="Primary"><a href="${root}writing/"${active === "writing" ? ' aria-current="page"' : ""}>writing</a><a href="${root}projects/"${active === "projects" ? ' aria-current="page"' : ""}>projects</a><a href="${root}about/"${active === "about" ? ' aria-current="page"' : ""}>about</a><a href="mailto:${EMAIL}"${active === "contact" ? ' aria-current="page"' : ""}>contact</a></nav></header>`;
+  return `<header class="header"><a class="mark" href="${home}" aria-label="Vedant Misra home"><svg class="mark-motion" viewBox="0 0 128 128" aria-hidden="true"><path class="mark-motion-path" d="${MARK_START_D}"></path></svg><img class="mark-static" src="${root}assets/vm-mark.png" alt="" width="54" height="54"></a><nav class="nav" aria-label="Primary"><a href="${root}writing/"${active === "writing" ? ' aria-current="page"' : ""}>writing</a><a href="${root}projects/"${active === "projects" ? ' aria-current="page"' : ""}>projects</a><a href="${root}experiments/"${active === "experiments" ? ' aria-current="page"' : ""}>experiments</a><a href="${root}about/"${active === "about" ? ' aria-current="page"' : ""}>about</a><a href="mailto:${EMAIL}"${active === "contact" ? ' aria-current="page"' : ""}>contact</a></nav></header>`;
 }
 
 function subFooter(depth) {
@@ -476,16 +496,44 @@ export async function buildPersSite({ rootDir, root, projects, posts, aboutHtml,
   await fs.writeFile(path.join(out, "about", "index.html"), shell({ title: "About", depth: 1, active: "about", footer: true, description: aboutDescription, pathName: route("about/"), feedPath: route("feed.xml"), siteUrl, image: route("assets/social-card.png"), structuredData: [person, { "@type": "ProfilePage", "@id": `${absoluteUrl(siteUrl, route("about/"))}#profile`, url: absoluteUrl(siteUrl, route("about/")), name: "About Vedant Misra", description: aboutDescription, mainEntity: { "@id": personId }, isPartOf: { "@id": websiteId }, inLanguage: SITE_CONFIG.language }, breadcrumb(siteUrl, [{ name: "Home", path: route() }, { name: "About", path: route("about/") }])], body: `<main class="page collection about-collection"><div><h1>About</h1><div class="socials about-side-socials"><a href="mailto:${EMAIL}">email</a><span class="separator" aria-hidden="true">·</span><a href="${X_URL}" target="_blank" rel="noopener noreferrer">x (twitter)</a><span class="separator" aria-hidden="true">·</span><a href="${LINKEDIN_URL}" target="_blank" rel="noopener noreferrer">linkedin</a></div></div><div>${aboutIntro}${aboutHighlights}</div></main>` }));
   sitemapEntries.push({ path: route("about/") });
 
-  // Each experiment is a self-contained page in content/experiments/, shown on the experiments page in an iframe.
+  // Each experiment is a self-contained page, content/experiments/<slug>.html, served at experiments/<slug>/app/.
+  // Its notes, content/experiments/<slug>.md, become experiments/<slug>/, with the experiment live at the top.
+  // The experiments page and each notes page show the experiment in an iframe with ?embed.
   const experimentsDir = path.join(rootDir, "content", "experiments");
   const experiments = JSON.parse(await fs.readFile(path.join(experimentsDir, "experiments.json"), "utf8"));
   for (const experiment of experiments) {
-    await fs.mkdir(path.join(out, "experiments", experiment.slug), { recursive: true });
-    await fs.copyFile(path.join(experimentsDir, `${experiment.slug}.html`), path.join(out, "experiments", experiment.slug, "index.html"));
+    await fs.mkdir(path.join(out, "experiments", experiment.slug, "app"), { recursive: true });
+    await fs.copyFile(path.join(experimentsDir, `${experiment.slug}.html`), path.join(out, "experiments", experiment.slug, "app", "index.html"));
+    experiment.notes = await fs.readFile(path.join(experimentsDir, `${experiment.slug}.md`), "utf8").catch(() => "");
+    // A looping recording, made by lab/<n>-<slug>/record.mjs, stands in for the experiment on small or touch screens.
+    // Its first frame is a background image rather than a poster, so desktops, where it is hidden, never fetch it.
+    experiment.recording = await fs.copyFile(path.join(experimentsDir, `${experiment.slug}.mp4`), path.join(out, "experiments", experiment.slug, "recording.mp4")).then(() => fs.copyFile(path.join(experimentsDir, `${experiment.slug}.jpg`), path.join(out, "experiments", experiment.slug, "recording.jpg"))).then(() => true, () => false);
   }
-  const experimentSections = experiments.map((experiment) => `<section class="experiment" id="${esc(experiment.slug)}" aria-labelledby="experiment-${esc(experiment.slug)}"><header class="experiment-head"><span class="experiment-number">${esc(experiment.number)}</span><div><h2 id="experiment-${esc(experiment.slug)}">${esc(experiment.title)}</h2><p>${esc(experiment.question)}</p><p class="experiment-mobile">This one needs a wider screen and a mouse or trackpad.</p></div></header><div class="experiment-stage"><iframe src="${esc(experiment.slug)}/?embed" title="${esc(experiment.title)}, an interactive experiment" loading="lazy"></iframe></div><div class="experiment-controls" role="group" aria-label="${esc(experiment.title)}">${experiment.compare ? `<button type="button" data-compare data-label="${esc(experiment.compare.label)}" data-back="${esc(experiment.compare.back)}">${esc(experiment.compare.label)}</button>` : ""}<button type="button" class="experiment-reset" data-reset hidden>Reset</button></div></section>`).join("");
+  // Without script, frames stay in color (they are grey until the page script wakes one).
+  const experimentNoscript = "<noscript><style>.experiment-stage{filter:none}</style></noscript>";
+  const experimentSection = (experiment, solo = false) => {
+    const slug = esc(experiment.slug);
+    const base = solo ? "" : `${slug}/`;
+    const heading = solo ? "h1" : "h2";
+    const title = !solo && experiment.notes ? `<a href="${base}">${esc(experiment.title)}</a>` : esc(experiment.title);
+    const compare = experiment.compare ? `<button type="button" data-compare data-label="${esc(experiment.compare.label)}" data-back="${esc(experiment.compare.back)}">${esc(experiment.compare.label)}</button>` : "";
+    const link = solo ? `<a class="experiment-fullscreen" href="app/">Open full screen</a>` : experiment.notes ? `<a href="${base}">Read the notes</a>` : "";
+    const recording = experiment.recording ? `<figure class="experiment-recording"><video muted loop playsinline preload="none" style="background-image:url(${base}recording.jpg)" aria-label="A recording of ${esc(experiment.title)} in use"><source src="${base}recording.mp4" type="video/mp4"></video></figure>` : "";
+    return `<section class="experiment${solo ? " experiment-solo" : ""}" id="${slug}" aria-labelledby="experiment-${slug}"><header class="experiment-head"><span class="experiment-number">${esc(experiment.number)}</span><div><${heading} id="experiment-${slug}">${title}</${heading}><p>${esc(experiment.question)}</p></div></header><div class="experiment-stage${solo ? " is-awake" : ""}" style="view-transition-name:experiment-${slug}"><iframe src="${base}app/?embed" title="${esc(experiment.title)}, an interactive experiment" loading="lazy"></iframe></div>${recording}<div class="experiment-controls" role="group" aria-label="${esc(experiment.title)}">${compare}<span class="experiment-controls-end"><button type="button" data-reset hidden>Reset</button>${link}</span></div></section>`;
+  };
   const experimentsDescription = "Interactive experiments by Vedant Misra on how software could work if intelligence were a given.";
-  await fs.writeFile(path.join(out, "experiments", "index.html"), shell({ title: "Experiments", depth: 1, footer: true, description: experimentsDescription, pathName: route("experiments/"), feedPath: route("feed.xml"), siteUrl, image: route("assets/social-card.png"), structuredData: [{ "@type": "CollectionPage", url: absoluteUrl(siteUrl, route("experiments/")), name: "Experiments by Vedant Misra", description: experimentsDescription, creator: { "@id": personId }, isPartOf: { "@id": websiteId }, inLanguage: SITE_CONFIG.language }, breadcrumb(siteUrl, [{ name: "Home", path: route() }, { name: "Experiments", path: route("experiments/") }])], body: `<main class="page"><div class="collection experiments-collection"><h1>Experiments</h1><div><p class="collection-note">How software could work if intelligence were a given</p></div></div>${experimentSections}</main>` }));
+  await fs.writeFile(path.join(out, "experiments", "index.html"), shell({ title: "Experiments", depth: 1, active: "experiments", footer: true, description: experimentsDescription, pathName: route("experiments/"), feedPath: route("feed.xml"), siteUrl, image: route("assets/social-card.png"), structuredData: [{ "@type": "CollectionPage", url: absoluteUrl(siteUrl, route("experiments/")), name: "Experiments by Vedant Misra", description: experimentsDescription, creator: { "@id": personId }, isPartOf: { "@id": websiteId }, inLanguage: SITE_CONFIG.language }, breadcrumb(siteUrl, [{ name: "Home", path: route() }, { name: "Experiments", path: route("experiments/") }])], body: `<main class="page"><div class="collection experiments-collection"><h1>Experiments</h1><div><p class="collection-note">How software could work if intelligence were a given</p></div></div>${experiments.map((experiment) => experimentSection(experiment)).join("")}</main>${experimentNoscript}` }));
+  for (const experiment of experiments) {
+    if (!experiment.notes) continue;
+    const notesPath = route(`experiments/${experiment.slug}/`);
+    const started = isoDate(experiment.date);
+    const modified = isoDate(experiment.updated) || started;
+    const notesDescription = `${experiment.question} An interactive experiment by Vedant Misra, with notes on the idea, what's assumed, and what's still open.`;
+    const body = `<main class="page experiment-page">${experimentSection(experiment, true)}<div class="article-layout experiment-notes"><header class="detail-intro"><p>Notes</p>${started ? `<time datetime="${esc(started)}">${esc(formatDate(started))}</time>` : ""}</header><article class="article"><div class="prose">${renderMarkdown(experiment.notes, outputDir ? 4 : 3)}</div><a class="back" href="../">← All experiments</a></article></div></main>${experimentNoscript}`;
+    const notesSchema = { "@type": "CreativeWork", "@id": `${absoluteUrl(siteUrl, notesPath)}#experiment`, url: absoluteUrl(siteUrl, notesPath), name: experiment.title, description: notesDescription, creator: { "@id": personId }, author: { "@id": personId }, dateCreated: started || undefined, dateModified: modified || undefined, isAccessibleForFree: true, inLanguage: SITE_CONFIG.language, isPartOf: { "@id": websiteId } };
+    await fs.writeFile(path.join(out, "experiments", experiment.slug, "index.html"), shell({ title: experiment.title, body, depth: 2, active: "experiments", footer: true, description: notesDescription, pathName: notesPath, feedPath: route("feed.xml"), siteUrl, image: route("assets/social-card.png"), ogType: "article", publishedTime: started, modifiedTime: modified, structuredData: [notesSchema, breadcrumb(siteUrl, [{ name: "Home", path: route() }, { name: "Experiments", path: route("experiments/") }, { name: experiment.title, path: notesPath }])] }));
+    sitemapEntries.push({ path: notesPath, lastmod: modified });
+  }
   sitemapEntries.push({ path: route("experiments/"), lastmod: latestDate(experiments) });
 
   await writeAtomFeed({ out, posts, siteUrl, route });

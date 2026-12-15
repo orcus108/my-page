@@ -25,6 +25,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px soli
 .tools{flex:1;display:flex;justify-content:flex-end;gap:8px;align-items:center;white-space:nowrap}
 .btn{height:36px;padding:0 14px;border:1px solid var(--line);background:var(--card);border-radius:8px;font-size:14px;font-weight:450;cursor:pointer}
 .btn:hover{border-color:var(--line2)}
+a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
 #vp{position:absolute;left:0;right:0;top:56px;bottom:0;overflow:hidden;background:#f7f7f5}
 .embed #vp{top:0}
@@ -189,7 +190,7 @@ body.carry.rel .day.q{opacity:.35}
 </style>
 </head>
 <body>
-<claude-header class="bar">
+<header class="bar">
   <div class="brand"><b>Relational drop</b><span>Lab 01</span></div>
   <div class="seg" id="mode" role="group" aria-label="Drag and drop behaviour">
     <button id="m-rel" aria-pressed="true">Relational</button>
@@ -198,8 +199,9 @@ body.carry.rel .day.q{opacity:.35}
   <div class="tools">
     <button class="btn" id="labBtn" aria-expanded="false">Lab</button>
     <button class="btn" id="aboutBtn">About</button>
+    <a class="btn" href="../">Notes</a>
   </div>
-</claude-header>
+</header>
 <main id="vp"><div id="stage"><div id="desk"></div><svg id="th" width="1200" height="760"></svg><div id="lay"></div></div></main>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo">Undo</button></div>
 
@@ -750,35 +752,35 @@ function renderLab(){
 /* ---------------- embed: messages to the page, first-visit demonstration ---------------- */
 function isDirty(){return Object.keys(st.pos).length>0||Object.keys(st.filed).length>0||Object.values(st.pins).some(a=>a.length)||Object.values(st.events).some(a=>a.length)||st.equip}
 function post(extra){if(!EMBED||parent===window)return;try{parent.postMessage(Object.assign({type:'lab:state',compare:st.mode==='conv',dirty:isDirty()},extra||{}),location.origin)}catch(e){}}
-addEventListener('message',e=>{if(!EMBED||e.source!==parent||e.origin!==location.origin)return;const m=e.data||{};if(m.type==='lab:compare')setMode(m.on?'conv':'rel');else if(m.type==='lab:reset')resetDesk();else if(m.type==='lab:visible')playGhost()});
+addEventListener('message',e=>{if(!EMBED||e.source!==parent||e.origin!==location.origin)return;const m=e.data||{};if(m.type==='lab:compare')setMode(m.on?'conv':'rel');else if(m.type==='lab:reset')resetDesk();else if(m.type==='lab:visible')playGhost();else if(m.type==='lab:sleep'&&demo){endDemo(true);demoDone=false}else if(m.type==='lab:hello')post({ready:true})});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const easeIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const bez=(a,b,c,d,t)=>{const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d};
 let demo=null,demoDone=false,whisper=null,demoMoved=0;
-function anim(ms,fn){return new Promise(r=>{const t0=performance.now();const step=now=>{if(!demo||demo.stop)return r();const t=Math.min(1,(now-t0)/ms);fn(easeIO(t));t<1?requestAnimationFrame(step):r()};requestAnimationFrame(step)})}
+function anim(ms,fn,me){return new Promise(r=>{const t0=performance.now();const step=now=>{if(me.stop)return r();const t=Math.min(1,(now-t0)/ms);fn(easeIO(t));t<1?requestAnimationFrame(step):r()};requestAnimationFrame(step)})}
 async function playGhost(){
  if(demoDone||drag||sheet||st.mode!=='rel'||st.filed.rent||st.filed.income||!elOf('rent')||!icOf('income')||!icOf('d-2027-01-05'))return;demoDone=true;
  if(RM){showWhisper();return}
  const a=rectOf(icOf('rent')),m=rectOf(icOf('income')),b=rectOf(icOf('d-2027-01-05'));
  const sx=a.x+a.w/2,sy=a.y+a.h/2,mx=m.x+m.w/2,my=m.y+m.h/2,ex=b.x+b.w/2,ey=b.y+b.h/2;
  const g=D.createElement('div');g.className='gc';g.innerHTML='<svg width="20" height="24" viewBox="0 0 20 24"><path d="M2.5 1.8v17.6l4.6-4.3 3.2 7.1 3-1.4-3.1-6.9 6.3-.3z" fill="#000" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';lay.appendChild(g);
- demo={g,stop:false};demoMoved=0;
+ const me={g,stop:false};demo=me;demoMoved=0;
  const at=(x,y,k)=>{g.style.transform=`translate(${(x-3).toFixed(1)}px,${(y-2).toFixed(1)}px) scale(${k||1})`};
  const fx=sx+90,fy=sy+170;at(fx,fy);
- await anim(590,t=>{at(fx+(sx-fx)*t,fy+(sy-fy)*t);g.style.opacity=t});
- if(!demo||demo.stop)return;
- at(sx,sy,.86);await sleep(220);if(!demo||demo.stop)return;
+ await anim(590,t=>{at(fx+(sx-fx)*t,fy+(sy-fy)*t);g.style.opacity=t},me);
+ if(me.stop)return;
+ at(sx,sy,.86);await sleep(220);if(me.stop)return;
  press={o:BY.rent,el:elOf('rent'),pid:'demo',sx,sy};startCarry({x:sx,y:sy});press=null;drag.demo=true;
- const go=(ms,p)=>anim(ms,t=>{if(!drag||!drag.demo)return;const x=bez(p[0],p[2],p[4],p[6],t),y=bez(p[1],p[3],p[5],p[7],t);drag.px=x;drag.py=y;drag.hist.push([performance.now(),x,y]);if(drag.hist.length>16)drag.hist.shift();at(x,y,.86)});
+ const go=(ms,p)=>anim(ms,t=>{if(!drag||!drag.demo)return;const x=bez(p[0],p[2],p[4],p[6],t),y=bez(p[1],p[3],p[5],p[7],t);drag.px=x;drag.py=y;drag.hist.push([performance.now(),x,y]);if(drag.hist.length>16)drag.hist.shift();at(x,y,.86)},me);
  await go(1190,[sx,sy,sx+30,sy+110,mx-90,my-50,mx,my]);
- if(demo&&!demo.stop)await sleep(1330);
- if(demo&&!demo.stop)await go(1930,[mx,my,mx+20,my+250,ex-300,ey+10,ex,ey]);
- if(demo&&!demo.stop)await sleep(1480);
- if(demo&&!demo.stop)await go(1110,[ex,ey,ex-140,ey-170,sx+150,sy+10,sx,sy]);
- endDemo();
+ if(!me.stop)await sleep(1330);
+ if(!me.stop)await go(1930,[mx,my,mx+20,my+250,ex-300,ey+10,ex,ey]);
+ if(!me.stop)await sleep(1480);
+ if(!me.stop)await go(1110,[ex,ey,ex-140,ey-170,sx+150,sy+10,sx,sy]);
+ if(demo===me)endDemo();
 }
-function endDemo(){if(!demo)return;const g=demo.g;demo.stop=true;demo=null;if(drag&&drag.demo)endCarry(false);g.style.transition='opacity .3s';g.style.opacity=0;setTimeout(()=>g.remove(),330);setTimeout(showWhisper,250)}
-D.addEventListener('pointerdown',()=>{if(demo)endDemo()},true);
+function endDemo(quiet){if(!demo)return;const g=demo.g;demo.stop=true;demo=null;if(drag&&drag.demo)endCarry(false);g.style.transition='opacity .3s';g.style.opacity=0;setTimeout(()=>g.remove(),330);if(!quiet)setTimeout(showWhisper,250)}
+D.addEventListener('pointerdown',()=>{if(demo)endDemo();post({touch:true})},true);
 D.addEventListener('pointermove',e=>{if(!demo||!e.isTrusted)return;demoMoved+=Math.abs(e.movementX||0)+Math.abs(e.movementY||0);if(demoMoved>240)endDemo()},true);
 function showWhisper(){if(whisper||drag||st.filed.rent||!elOf('rent'))return;const a=rectOf(icOf('rent'));whisper=D.createElement('div');whisper.className='wh';whisper.textContent='Try carrying this';lay.appendChild(whisper);whisper.style.transform=`translate(${(a.x+a.w/2-whisper.offsetWidth/2).toFixed(1)}px,${(a.y-26).toFixed(1)}px)`;requestAnimationFrame(()=>{if(whisper)whisper.style.opacity=1})}
 function hideWhisper(){if(!whisper)return;const w=whisper;whisper=null;w.style.opacity=0;setTimeout(()=>w.remove(),500)}
