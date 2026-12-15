@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relational drop</title>
+<meta name="claude:search" content="An interaction experiment on a made-up computer desktop: pick up a document, photo or contact and carry it, and the things it passes say in a few words what bringing them together would mean. Dropping acts on that meaning; a normal mode keeps ordinary drag and drop for comparison. Black and white, minimal desktop with files, people, folders and a calendar.">
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Geist;src:url("/assets/geist-latin.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+:root{color-scheme:light;--bg:#fff;--card:#fff;--card2:#f3f4f7;--line:rgba(20,20,40,.1);--line2:rgba(20,20,40,.26);--ink:#16161d;--mut:rgba(22,22,29,.58);--soft:rgba(22,22,29,.76);--acc:#1f6bff;--risk:#ff4a2b;--accbg:#eaf1ff;--riskbg:#fff0eb;--sh:rgba(30,30,70,.08);--sh2:rgba(30,30,70,.16);--glass:rgba(255,255,255,.72)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Geist,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bar{display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line);position:relative;z-index:40}
+.embed .bar{display:none}
+.brand{flex:1;display:flex;gap:10px;align-items:baseline;white-space:nowrap;overflow:hidden}
+.brand b{font-weight:550;font-size:15px}.brand span{color:var(--mut);font-size:14px}
+.seg{display:flex;gap:20px;flex:none}
+.seg button{height:36px;padding:0;border:0;background:none;color:var(--mut);cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{color:var(--ink);font-weight:500}
+.tools{flex:1;display:flex;justify-content:flex-end;gap:8px;align-items:center;white-space:nowrap}
+.btn{height:36px;padding:0 14px;border:1px solid var(--line);background:var(--card);border-radius:8px;font-size:14px;font-weight:450;cursor:pointer}
+.btn:hover{border-color:var(--line2)}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+#vp{position:absolute;left:0;right:0;top:56px;bottom:0;overflow:hidden;background:#f7f7f5}
+.embed #vp{top:0}
+#stage{position:absolute;left:0;top:0;width:1200px;height:760px;transform-origin:0 0}
+.o{position:absolute;width:120px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;transition:opacity .22s ease}
+.o .ic{position:relative;border-radius:8px;transition:box-shadow .25s ease,transform .18s ease}
+.o .t{font-size:13px;font-weight:500;color:var(--ink);line-height:1.25;text-align:center;max-width:118px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.o .s{font-size:12px;line-height:1.2;color:var(--soft);margin-top:-3px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:118px}
+.o.static{cursor:default}
+.doc svg{display:block;filter:drop-shadow(0 3px 6px rgba(30,30,70,.12))}
+.thumb{width:104px;height:78px;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 4px 12px rgba(30,30,70,.1)}
+.thumb svg{display:block;width:100%;height:100%}
+.av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:16px;color:#16161d}
+.panel{position:absolute;left:1002px;top:16px;width:184px;height:410px;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.o.person .t{text-shadow:none}
+.o.person{display:grid;grid-template-columns:56px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:0;align-content:center;align-items:end;width:168px}
+.o.person .ic{grid-row:1/3}.o.person .t{text-align:left;align-self:end}.o.person .s{text-align:left;margin:0;align-self:start}
+.fold svg,.bin svg{display:block}
+.bd{position:absolute;top:-6px;right:-10px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:500;display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg)}
+.bd.r{background:var(--risk)}
+.cnt{font-size:12px;color:var(--soft)}
+.o.lift{z-index:50;cursor:grabbing;transition:none}
+.o.lift .ic{box-shadow:0 22px 44px rgba(30,30,70,.22)}
+.o.lift .s{opacity:0}
+.o.lift .t{background:var(--card);border-radius:4px;padding:0 5px;box-shadow:0 2px 8px var(--sh)}
+.ghost{position:absolute;border:1.5px dashed rgba(22,22,29,.3);border-radius:10px;pointer-events:none}
+body.carry .o:not(.lift),body.carry .day{transition:opacity .22s ease,box-shadow .25s ease,background-color .25s ease}
+body.carry.rel .o.q:not(.lift){opacity:.3}
+body.carry.rel .day.q{opacity:.35}
+.o.hot .ic{box-shadow:0 0 0 2px color-mix(in srgb,var(--tc) 80%,transparent),0 0 calc(12px + var(--s) * 26px) calc(var(--s) * 8px) color-mix(in srgb,var(--tc) calc(var(--s) * 50%),transparent)}
+.o .ic.av{border-radius:50%}
+.o.arm .ic{transform:scale(1.08);box-shadow:0 0 0 3px var(--tc,var(--acc)),0 12px 30px var(--sh2)}
+.o.arm.plain .ic{box-shadow:0 0 0 2px #fff,0 0 0 3.5px rgba(22,22,29,.35),0 10px 28px var(--sh)}
+.cal{position:absolute;left:612px;top:494px;width:564px;height:258px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.cal h3{margin:0 0 6px;font-size:14px;font-weight:500;display:flex;justify-content:space-between}
+.cal h3 span{font-weight:400;color:var(--mut)}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wk.hd div{font-size:12px;color:var(--mut);padding-left:6px}
+.day{height:44px;border-radius:8px;background:#f5f5f3;padding:3px 6px;font-size:13px;position:relative;overflow:hidden;cursor:default}
+.day .n{font-weight:450;line-height:1.2}
+.day.past{opacity:.45}
+.day.today .n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:var(--risk);color:#fff;font-weight:600}
+.day .ev{font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut)}
+.day .ev.new{color:var(--acc);font-weight:500}
+.day.hot{background:color-mix(in srgb,var(--tc) calc(8% + var(--s) * 14%),#fff);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tc) 70%,transparent)}
+.day.arm{background:color-mix(in srgb,var(--tc,var(--acc)) 20%,#fff);box-shadow:inset 0 0 0 2.5px var(--tc,var(--acc))}
+.day.arm.plain{background:#fff;box-shadow:inset 0 0 0 2px rgba(22,22,29,.35)}
+#th{position:absolute;left:0;top:0;pointer-events:none;z-index:45;overflow:visible}
+#th path{fill:none;stroke-width:1.2;stroke-linecap:round}
+#lay{position:absolute;inset:0;pointer-events:none;z-index:60}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;line-height:1.3;font-weight:500;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;box-shadow:0 6px 20px var(--sh);opacity:0;will-change:transform,opacity}
+.lb .h{display:flex;align-items:center;gap:7px}
+.lb .h:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none}
+.lb.risk .h:before{background:var(--risk)}
+.lb .a{display:none;margin-top:3px;font-weight:450;opacity:.85}
+.lb.armed{background:var(--acc);color:#fff;border-color:var(--acc)}
+.lb.armed.risk{background:var(--risk);border-color:var(--risk)}
+.lb.armed .h:before{background:#fff}
+.lb.armed .a{display:flex;align-items:center;gap:5px}
+.lb.plain,.lb.plain.armed{background:var(--card);color:var(--soft);border-color:var(--line)}
+.lb.plain .h:before{display:none}
+.lb.swap .h{animation:sw .28s ease}
+@keyframes sw{0%{opacity:.15}100%{opacity:1}}
+.fc{position:absolute;left:0;top:0;font-size:12px;font-weight:500;white-space:nowrap;color:#fff;background:var(--ink);box-shadow:0 4px 12px var(--sh2);border-radius:999px;padding:4px 10px;opacity:0;transition:opacity .2s}
+.gc{position:absolute;left:0;top:0;z-index:80;pointer-events:none;opacity:0;transform-origin:3px 2px;will-change:transform,opacity}
+.gc svg{display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+.wh{position:absolute;left:0;top:0;font-size:13px;font-weight:500;color:var(--ink);background:rgba(255,255,255,.8);border-radius:999px;padding:3px 10px;box-shadow:0 4px 12px var(--sh);white-space:nowrap;opacity:0;transition:opacity .5s ease;pointer-events:none}
+.pv{position:absolute;left:0;top:0;width:320px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px 12px;box-shadow:0 20px 50px var(--sh2);z-index:70;animation:pv .2s cubic-bezier(.2,.8,.2,1)}
+@keyframes pv{from{opacity:0;transform:var(--t0) scale(.96)}to{opacity:1;transform:var(--t0) scale(1)}}
+.pv .ph{font-weight:550;font-size:15px;line-height:1.3;margin-bottom:6px;display:flex;gap:8px;align-items:baseline}
+.pv .ph:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--acc);flex:none;transform:translateY(-1px)}
+.pv.risk .ph:before{background:var(--risk)}
+.pv p{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--soft)}
+.ev{margin:0 0 8px}
+.ev q{display:block;font-size:13.5px;line-height:1.4;font-style:italic;quotes:"\201C" "\201D"}
+.ev small{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.pv .pf{font-size:13px;font-weight:500;color:var(--acc);border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+.pv.risk .pf{color:var(--risk)}
+.scrim{position:fixed;inset:0;background:rgba(22,22,40,.18);z-index:80;opacity:0;transition:opacity .2s}
+.scrim.on{opacity:1}
+.sheet{position:fixed;z-index:90;background:var(--card);border:1px solid var(--line);box-shadow:0 24px 64px var(--sh2);display:flex;flex-direction:column}
+.ql{top:68px;right:12px;bottom:12px;width:min(420px,calc(100vw - 24px));border-radius:12px;animation:inR .24s cubic-bezier(.2,.8,.2,1)}
+.embed .ql{top:12px}
+@keyframes inR{from{transform:translateX(24px);opacity:0}}
+.sh-h{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.hic{position:relative;width:48px;height:48px;flex:none}.hic>.ic{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.55)}
+.sh-h .ti{flex:1}.sh-h .ti b{display:block;font-size:15px;font-weight:550;line-height:1.3;overflow-wrap:anywhere}.sh-h .ti span{font-size:13px;color:var(--mut)}
+.x{width:36px;height:36px;border-radius:8px;border:0;background:var(--card2);cursor:pointer;font-size:18px;line-height:1;flex:none}
+.sh-b{padding:16px;overflow:auto;flex:1;font-size:14px}
+.sh-b h4{margin:16px 0 4px;font-size:14px;font-weight:550}
+.sh-b h4:first-child{margin-top:0}
+.sh-b p{margin:0 0 8px}
+.sh-b dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:6px 0 10px}
+.sh-b dt{color:var(--mut)}.sh-b dd{margin:0}
+.sh-b table{border-collapse:collapse;width:100%;margin:4px 0 8px}
+.sh-b td,.sh-b th{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+.sh-b th{font-weight:450;color:var(--mut);font-size:12px}
+.sh-b ul{margin:4px 0 8px;padding-left:20px}
+.msg{background:var(--card2);border-radius:10px;padding:8px 12px;margin:0 0 8px}
+.msg small{display:block;color:var(--mut);font-size:12px}
+.big{border-radius:8px;overflow:hidden;margin-bottom:12px;box-shadow:0 0 0 1px var(--line)}
+.big svg{display:block;width:100%;height:auto}
+.pins{background:var(--accbg);border-radius:10px;padding:10px 12px;margin-bottom:14px}
+.pins div{margin:2px 0}.pins small{color:var(--mut);font-size:12px}
+.pins .r{color:var(--risk);font-weight:500}
+.sh-f{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.cm{right:16px;bottom:16px;width:min(460px,calc(100vw - 32px));max-height:calc(100vh - 32px);border-radius:12px;animation:inU .26s cubic-bezier(.2,.8,.2,1)}
+@keyframes inU{from{transform:translateY(24px);opacity:0}}
+.cm .row{display:flex;gap:10px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);font-size:14px}
+.cm .row span{color:var(--mut);width:56px;flex:none}
+.cm .row input{flex:1;border:0;background:none;font:inherit;font-size:15px;color:var(--ink);padding:6px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border-radius:999px;padding:3px 10px 3px 4px;font-size:14px}
+.cm .row .chip{width:auto;color:var(--ink)}
+.chip i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:600;color:#16161d}
+.qt{margin:12px 16px 0;padding:10px 12px;border-left:3px solid var(--acc);background:var(--accbg);border-radius:0 8px 8px 0;font-size:14px;font-style:italic;color:var(--soft)}
+.cm textarea{border:0;background:none;resize:none;width:100%;min-height:140px;padding:12px 16px;font:15px/1.5 inherit;font-family:inherit;color:var(--ink)}
+.cm textarea:focus-visible,.cm .row input:focus-visible{outline:none}
+.att{margin:0 16px 10px;font-size:13px;color:var(--mut)}
+.cp{left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 32px);border-radius:12px}
+.cmp{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr);font-size:14px}
+.cmp>div{padding:10px;border-bottom:1px solid var(--line)}
+.cmp .hd{font-size:12px;color:var(--mut);font-weight:450}
+.cmp .c{font-weight:450}
+.cmp .chg{background:var(--riskbg)}
+.cmp .c.chg{font-weight:550}
+.cmp .same{color:var(--mut)}
+.note{font-size:13px;color:var(--mut);margin:6px 0 0}
+.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 12px 10px 16px;border-radius:10px;font-size:14px;display:flex;gap:14px;align-items:center;z-index:120;opacity:0;pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.2,.8,.2,1);max-width:calc(100vw - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{background:none;border:0;color:inherit;font-weight:500;cursor:pointer;padding:6px 8px;border-radius:6px;text-decoration:underline;text-underline-offset:3px}
+.pop{position:fixed;top:62px;right:12px;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 76px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 24px 60px var(--sh2);z-index:95;padding:16px;animation:inD .2s ease}
+@keyframes inD{from{transform:translateY(-8px);opacity:0}}
+.pop h5{margin:14px 0 6px;font-size:13px;font-weight:500;color:var(--mut)}
+.pop h5:first-child{margin-top:0}
+.opt{display:flex;flex-direction:column;gap:4px}
+.opt button{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 12px;cursor:pointer;min-height:44px}
+.opt button[aria-pressed=true]{border-color:var(--acc);background:var(--accbg)}
+.opt button b{font-weight:500;display:block;font-size:14px}.opt button small{color:var(--mut);font-size:13px;display:block}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stat div{background:var(--card2);border-radius:8px;padding:8px 10px}
+.stat b{display:block;font-size:18px;font-weight:550}.stat span{font-size:12px;color:var(--mut)}
+.log{font-size:12px;color:var(--mut);max-height:150px;overflow:auto;background:var(--card2);border-radius:8px;padding:8px 10px;margin-top:6px}
+.log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.about{position:fixed;inset:0;z-index:110;display:grid;place-items:center;padding:16px;background:rgba(255,255,255,.8);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.ab{width:min(600px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 30px 80px var(--sh2);padding:26px 28px}
+.ab h1{font-size:24px;line-height:1.15;margin:0 0 10px;font-weight:550}
+.ab .lead{font-size:16px;line-height:1.55;margin:0 0 16px}
+.ab h2{font-size:14px;font-weight:550;margin:18px 0 6px}
+.ab p,.ab li{font-size:15px;line-height:1.5}
+.ab ul{padding-left:20px;margin:4px 0}
+.ab .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.ab .sim{background:var(--card2);border-radius:10px;padding:12px 14px;margin-top:10px;font-size:14px}
+.narrow{position:fixed;left:12px;right:12px;bottom:12px;z-index:100;background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;display:flex;gap:10px;align-items:center}
+.embed .narrow{display:none}
+.narrow button{background:none;border:1px solid currentColor;color:inherit;border-radius:6px;padding:6px 10px;cursor:pointer;flex:none}
+.shake{animation:shk .32s}
+@keyframes shk{20%{margin-left:-6px}40%{margin-left:6px}60%{margin-left:-4px}80%{margin-left:3px}}
+.bump .ic{animation:bmp .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes bmp{40%{transform:scale(1.14)}}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+@media (max-width:760px){.brand span{display:none}}
+</style>
+</head>
+<body>
+<claude-header class="bar">
+  <div class="brand"><b>Relational drop</b><span>Lab 01</span></div>
+  <div class="seg" id="mode" role="group" aria-label="Drag and drop behaviour">
+    <button id="m-rel" aria-pressed="true">Relational</button>
+    <button id="m-conv" aria-pressed="false">Normal</button>
+  </div>
+  <div class="tools">
+    <button class="btn" id="labBtn" aria-expanded="false">Lab</button>
+    <button class="btn" id="aboutBtn">About</button>
+  </div>
+</claude-header>
+<main id="vp"><div id="stage"><div id="desk"></div><svg id="th" width="1200" height="760"></svg><div id="lay"></div></div></main>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo">Undo</button></div>
+
+<div class="about" id="about" hidden>
+  <div class="ab" role="dialog" aria-labelledby="abt">
+    <h1 id="abt">Relational drop</h1>
+    <p class="lead">Pick anything up. As you carry it, the things it could meet say, in a few words, what that meeting would mean. Drop to act on it, or don't: carrying something around is a way of asking what it is to you.</p>
+    <h2>Try</h2>
+    <ul>
+      <li>Start with the studio lease in the top left. Carry it slowly and linger over anything that speaks.</li>
+      <li>Then carry the Lumen Grove renewal across the whole desk. Almost everything has something to say about it.</li>
+      <li>Pick up other things too: the income sheet, a receipt, a person.</li>
+      <li>Click anything to open it and check a hint against its source.</li>
+      <li>Switch to Normal at the top and do the same things. Drops then mean only what an object's type says.</li>
+    </ul>
+    <h2>The idea being tested</h2>
+    <p>In ordinary software, what a drop means is fixed by type: file onto folder means move. Here it depends on what the two things contain, and it is shown while you carry, before anything happens. The hypothesis: carrying becomes a way of finding what matters that you didn't know to ask about, at no cost when you already know where something goes.</p>
+    <div class="sim"><b>What's assumed.</b> The desk, people and messages are made up, and so is the intelligence: every hint was written in advance from the documents on this desk. The question is what software should do once it can read like this, not whether it can.</div>
+    <div class="row"><button class="btn" id="abNotes">Hypothesis and limits</button><button class="btn pri" id="abGo">Start</button></div>
+  </div>
+</div>
+
+<script>
+{
+const D=document,$=s=>D.querySelector(s),$$=s=>[...D.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const W0=1200,H0=760,R=230,DWELL=520,KEY='lab01.v4';
+const EMBED=/[?&]embed(=|&|$)/.test(location.search);if(EMBED)D.documentElement.classList.add('embed');
+
+/* ---------------- world (fictional sample data) ---------------- */
+const OBJ=[
+{id:'renewal',k:'pdf',t:'Lumen Grove renewal 2027.pdf',s:'Received 11 Dec',x:336,y:236,c:[
+ {h:'Services agreement: renewal for 2027'},
+ {p:'Between Lumen Grove Coffee Co. ("Client") and Meera Iyer Studio ("Designer"). Sent by Arjun Rao, Head of Marketing, on 11 December 2026.'},
+ {h:'1. Term'},{p:'1 January 2027 to 31 December 2027.'},
+ {h:'3. Fees'},{p:'A monthly retainer of ₹1,20,000, invoiced on the 1st of each month.'},
+ {h:'4. Payment'},{p:'Invoices are payable within forty-five (45) days of receipt.'},
+ {h:'9. Ownership'},{p:'All work product, including preliminary sketches, unused concepts and working files, whether created under this Agreement or any prior agreement between the parties, shall be the sole property of the Client. The Designer may not display such work product without written consent.'},
+ {h:'12. Exclusivity'},{p:'During the Term, the Designer shall not provide design services to any other company in the beverage category.'},
+ {h:'15. Acceptance'},{p:'Please countersign by 18 December 2026. If unsigned, the current agreement ends on 31 December 2026.'}]},
+{id:'invoice',k:'pdf',t:'INV-031 Lumen Grove Nov.pdf',s:'Sent 1 Nov',x:186,y:52,c:[
+ {h:'Invoice INV-031'},
+ {kv:[['To','Lumen Grove Coffee Co., attn. Arjun Rao'],['For','November 2026 retainer'],['Amount','₹1,20,000'],['Issued','1 November 2026'],['Due','16 November 2026'],['Status','Unpaid']]}]},
+{id:'ideas',k:'txt',t:'Ideas for 2027.txt',s:'Edited 6 Dec',x:336,y:52,c:[
+ {h:'Ideas for 2027'},
+ {list:['fewer, bigger brand systems','no single client above 30% of income','get paid on time (!!)','more packaging work: tea, coffee, beverages','teach one workshop']}]},
+{id:'tidewell',k:'pdf',t:'Tidewell brief.pdf',s:'From Leena, 8 Dec',x:486,y:52,c:[
+ {h:'Tidewell Tea: brand and packaging system'},
+ {p:'From Fieldnote Studio, for its client Tidewell Tea.'},
+ {kv:[['Scope','Brand and packaging system for a new range of loose-leaf teas'],['Fee','₹4,50,000'],['Timeline','7 January – 30 April 2027'],['Answer needed by','22 December 2026']]},
+ {p:'Why you: the unused can concepts in your portfolio (pp. 6–9).'}]},
+{id:'portfolio',k:'pdf',t:'Portfolio 2026.pdf',s:'24 pages',x:36,y:236,c:[
+ {h:'Meera Iyer Studio: portfolio 2026'},
+ {list:['pp. 2–5: Halden Bakery identity','pp. 6–9: Lumen Grove: unused cold-brew can concepts, shown with attribution','p. 8: cold-brew can, from whiteboard to concept','pp. 10–15: Riverside Books signage','pp. 16–24: smaller projects']}]},
+{id:'income',k:'xls',t:'Income 2026.xlsx',s:'Updated 30 Nov',x:186,y:236,c:[
+ {h:'Income 2026, January to November'},
+ {tbl:{head:['Client','Amount','Share'],rows:[['Lumen Grove Coffee Co.','₹13,20,000','41%'],['Fieldnote Studio','₹5,40,000','17%'],['Nine smaller projects','₹13,60,000','42%'],['Total','₹32,20,000','100%']]}},
+ {h:'Recent income'},
+ {tbl:{head:['Month','Item','Amount','Status'],rows:[['Oct','Lumen Grove retainer','₹1,20,000','Received'],['Nov','Fieldnote Studio','₹90,000','Received'],['Nov','Lumen Grove retainer','₹1,20,000','Received']]}},
+ {h:'Expenses'},
+ {tbl:{head:['Item','Amount'],rows:[['Studio rent','₹4,18,000'],['Software','₹88,000'],['Travel','₹42,000'],['Equipment','₹0']]}}]},
+{id:'rent',k:'pdf',t:'Studio lease.pdf',s:'Indiranagar',x:36,y:52,c:[
+ {h:'Lease: studio, 2nd floor, 100 Feet Road, Indiranagar'},
+ {kv:[['Landlord',"R. D'Souza"],['Rent','₹38,000 a month, payable by the 5th'],['Term','Renewed to 31 December 2027']]},
+ {h:'6. Revision'},{p:'Rent increases by 8% on 1 January 2027, to ₹41,040 a month.'}]},
+{id:'c2026',k:'pdf',t:'Lumen Grove agreement 2026 (signed).pdf',s:'Signed 2 Jan',x:486,y:236,c:[
+ {h:'Services agreement 2026'},
+ {p:'Between Lumen Grove Coffee Co. ("Client") and Meera Iyer Studio ("Designer").'},
+ {h:'1. Term'},{p:'1 January 2026 to 31 December 2026.'},
+ {h:'3. Fees'},{p:'A monthly retainer of ₹1,20,000, invoiced on the 1st of each month.'},
+ {h:'4. Payment'},{p:'Invoices are payable within fifteen (15) days of receipt.'},
+ {h:'9. Ownership'},{p:'Final approved deliverables become the property of the Client upon payment. The Designer retains all preliminary sketches and unused concepts and may display them in a portfolio with attribution.'},
+ {p:'Signed 2 January 2026 by Arjun Rao (Lumen Grove Coffee Co.) and Meera Iyer.'}]},
+{id:'whiteboard',k:'img',ill:'wb',t:'IMG_2041.jpg',s:'Photo, 14 Oct',x:636,y:52,c:[
+ {img:'wb'},
+ {kv:[['Taken','14 October 2026, Lumen Grove workshop'],['People','Arjun Rao, Meera Iyer']]},
+ {p:'Whiteboard of cold-brew can concepts. Not chosen; the client went with the bottle.'}]},
+{id:'shot',k:'img',ill:'chat',t:'Screenshot 11 Dec 18.04.png',s:'Screenshot',x:786,y:52,c:[
+ {img:'chat'},
+ {msgs:[{d:'11 Dec, 18:04',from:'Arjun Rao',t:"Heads up: legal is moving all vendors to our standard template for 2027. Shouldn't change much for you :) Free to talk Wed or Thu afternoon if you have questions."}]}]},
+{id:'receipt',k:'img',ill:'rc',t:'Receipt monitor.jpg',s:'Photo, 3 Nov',x:636,y:236,c:[
+ {img:'rc'},
+ {kv:[['Store','Vertex Electronics, Indiranagar'],['Date','3 November 2026'],['Item','27-inch monitor'],['Total','₹38,500 incl. GST']]}]},
+{id:'maphoto',k:'img',ill:'beach',t:'IMG_0712.jpg',s:'Photo, 2019',x:786,y:236,c:[
+ {img:'beach'},
+ {kv:[['Taken','December 2019, Kovalam'],['People','Ma'],['Albums','None']]},
+ {p:"Ma laughing at the water's edge."}]},
+{id:'arjun',k:'person',t:'Arjun Rao',s:'Lumen Grove',ini:'AR',col:'#FFB45C',x:1016,y:30,lp:'left',c:[
+ {kv:[['Role','Head of Marketing, Lumen Grove Coffee Co.']]},
+ {msgs:[{d:'2 Dec',from:'Arjun',t:'INV-031 is processing, should go out this week.'},{d:'11 Dec',from:'Arjun',t:'Sending the 2027 renewal. Need it countersigned by the 18th.'}]}]},
+{id:'priya',k:'person',t:'Priya Nair',s:'Accountant',ini:'PN',col:'#6FBBFF',x:1016,y:108,lp:'left',c:[
+ {kv:[['Role','Chartered accountant']]},
+ {msgs:[{d:'3 Oct',from:'Priya',t:"Send me any contract before you sign; I'll review it for ₹3,000. Watch for long payment terms, they hurt cash flow."},{d:'1 Dec',from:'Priya',t:'Need your income sheet by 10 Dec for the 15 Dec advance tax installment. Also send receipts for equipment bought this year by 31 Dec.'}]}]},
+{id:'leena',k:'person',t:'Leena Das',s:'Fieldnote Studio',ini:'LD',col:'#B9A3FF',x:1016,y:186,lp:'left',c:[
+ {kv:[['Role','Creative director, Fieldnote Studio']]},
+ {msgs:[{d:'8 Dec',from:'Leena',t:'Tidewell Tea brief attached. We loved the unused can concepts in your portfolio (pp. 6–9). Can you confirm by 22 Dec? Kickoff 7 Jan.'}]}]},
+{id:'kabir',k:'person',t:'Kabir Shah',s:'Developer, friend',ini:'KS',col:'#5ED6A3',x:1016,y:264,lp:'left',c:[
+ {kv:[['Role','Freelance developer, also works with Lumen Grove']]},
+ {msgs:[{d:'Aug',from:'Kabir',t:'Your portfolio site is on my server, send me the new PDF whenever.'},{d:'9 Dec',from:'Kabir',t:'Lumen Grove sent me their new vendor template too. Pushed back: got net 30 and they dropped the "prior agreements" line from the IP clause. Ask for the same, they\'ll agree.'},{d:'14 Dec',from:'Kabir',t:'Still on for lunch Wednesday?'}]}]},
+{id:'ma',k:'person',t:'Ma',s:'Lakshmi Iyer',ini:'Ma',col:'#FF8EAD',x:1016,y:342,lp:'left',c:[
+ {msgs:[{d:'14 Sep',from:'Ma',t:'Send me that Kovalam photo, the one where I am laughing.'},{d:'13 Dec',from:'Ma',t:'Are you coming on the 20th?'}]}]},
+{id:'f-lumen',k:'folder',t:'Lumen Grove',s:'Clients',x:36,y:604,files:['Brand guidelines v3.pdf','Moodboard.png','Workshop notes.txt']},
+{id:'f-finance',k:'folder',t:'Finance',s:'Tax and bills',x:186,y:604,files:['GST returns','Bank statements 2026','Receipts Apr–Sep.zip']},
+{id:'f-archive',k:'folder',t:'Archive',s:'Old projects',x:336,y:604,files:['2024','2025']},
+{id:'trash',k:'trash',t:'Trash',s:'',x:486,y:604,files:[]}
+];
+const EVENTS={'2026-12-16':['Lunch with Kabir, 1 pm'],'2026-12-20':["Ma's birthday"],'2026-12-25':['Christmas'],'2027-01-01':["New Year's Day"]};
+const WD=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],MO=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const pad=n=>String(n).padStart(2,'0');
+for(let i=0;i<28;i++){const d=new Date(2026,11,14+i),iso=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+ OBJ.push({id:'d-'+iso,k:'day',iso,n:d.getDate(),t:`${WD[i%7].slice(0,3)} ${d.getDate()} ${MO[d.getMonth()].slice(0,3)}`,long:`${WD[i%7]} ${d.getDate()} ${MO[d.getMonth()]} ${d.getFullYear()}`,past:iso<'2026-12-15',today:iso==='2026-12-15'})}
+const BY=Object.fromEntries(OBJ.map(o=>[o.id,o]));
+OBJ.forEach(o=>{o.carry=['pdf','txt','xls','img','person'].includes(o.k)});
+
+/* ---------------- hand-written relations (the simulated intelligence) ----------------
+ tuple: [target, strength 0-1, tone r|i, issue(s), hint, why, evidence [[source, quote]], action] */
+const A=(k,l,x={})=>Object.assign({k,l},x);
+const AUTH={
+renewal:{iss:{pay:'Payment 15 → 45 days',ip:'Clause 9 reaches old work',excl:'No other beverage clients',due:'Reply due Fri 18 Dec',conc:'41% of your income'},L:[
+ ['c2026',.95,'r','pay','3 changes since last year','Payment stretches from 15 to 45 days, clause 9 now reaches back to earlier work, and a new clause bars other beverage clients. The fee is unchanged.',[['c2026','payable within fifteen (15) days'],['renewal','payable within forty-five (45) days']],A('compare','Compare the two')],
+ ['portfolio',.9,'r','ip','Clause 9 claims pages 6–9','Clause 9 makes unused concepts from any earlier agreement Lumen Grove\'s property and bars you from showing them. Pages 6–9 are unused Lumen Grove concepts.',[['renewal','whether created under this Agreement or any prior agreement'],['portfolio','Lumen Grove: unused cold-brew can concepts']],A('flag','Mark pages 6–9 at risk',{n:'Pages 6–9 claimed by renewal clause 9'})],
+ ['whiteboard',.6,'r','ip','This sketch would become theirs','These are unused concepts from an earlier project, which clause 9 assigns to Lumen Grove.',[['whiteboard','Not chosen'],['renewal','including preliminary sketches, unused concepts']],A('flag','Mark as claimed',{n:'Claimed by renewal clause 9'})],
+ ['shot',.6,'i',null,'Why it changed: a new template','Arjun says legal is moving every vendor to a standard template, and that it shouldn\'t change much for you.',[['shot','moving all vendors to our standard template']],A('note','Pin them together',{n:'Context for the renewal: new vendor template'})],
+ ['kabir',.9,'i',['pay','ip'],'He negotiated this same template','Kabir got the same template on 9 Dec, pushed back, and got 30-day terms; they also dropped the prior-agreements wording.',[['kabir','got net 30 and they dropped the "prior agreements" line']],A('compose','Ask Kabir what he said',{subj:'The Lumen Grove template'})],
+ ['arjun',.8,'i','due','Wants it signed by Fri 18 Dec','Clause 15 asks you to countersign by 18 December. If you don\'t, the current agreement simply ends on 31 December.',[['renewal','countersign by 18 December 2026']],A('compose','Reply to Arjun',{subj:'Re: 2027 renewal'})],
+ ['arjun',.7,'r','pay','Ask him about the 45-day terms','Clause 4 moves payment from 15 to 45 days. Kabir got 30 days on the same template.',[['renewal','payable within forty-five (45) days'],['kabir','got net 30']],A('compose','Ask about payment terms',{subj:'Re: 2027 renewal, payment terms',q:'Invoices are payable within forty-five (45) days of receipt.'})],
+ ['arjun',.7,'r','ip','Ask to limit clause 9 to new work','Clause 9 reaches back to work made under earlier agreements. Kabir got that line removed.',[['renewal','whether created under this Agreement or any prior agreement'],['kabir','they dropped the "prior agreements" line']],A('compose','Ask about clause 9',{subj:'Re: 2027 renewal, clause 9',q:'…whether created under this Agreement or any prior agreement between the parties, shall be the sole property of the Client.'})],
+ ['arjun',.7,'r','excl','Ask to drop clause 12','Clause 12 bars every other beverage client for all of 2027.',[['renewal','shall not provide design services to any other company in the beverage category']],A('compose','Ask about clause 12',{subj:'Re: 2027 renewal, clause 12',q:'During the Term, the Designer shall not provide design services to any other company in the beverage category.'})],
+ ['leena',.85,'r','excl','Clause 12 rules out Tidewell','Tidewell is a tea brand, which is in the beverage category clause 12 forbids. Leena needs your answer by 22 Dec.',[['renewal','any other company in the beverage category'],['leena','Can you confirm by 22 Dec?']],A('compose','Tell Leena you need a few days',{subj:'Tidewell timing'})],
+ ['tidewell',.85,'r','excl',"Can't take both as written",'Clause 12 bars beverage clients for all of 2027, and Tidewell runs from January to April 2027.',[['renewal','During the Term, the Designer shall not provide design services'],['tidewell','7 January – 30 April 2027']],A('note','Pin the conflict',{n:'Conflicts with Lumen Grove renewal clause 12',r:1})],
+ ['ideas',.75,'r',['excl','conc'],'Clashes with two of your goals','Your note says no client above 30% of income (Lumen Grove is 41%) and asks for more beverage packaging work, which clause 12 forbids.',[['ideas','no single client above 30% of income'],['ideas','more packaging work: tea, coffee, beverages']],A('note','Pin the clash',{n:'Renewal clashes with two of these goals',r:1})],
+ ['income',.7,'i','conc','41% of your 2026 income','Lumen Grove paid ₹13,20,000 of your ₹32,20,000 this year.',[['income','Lumen Grove Coffee Co. · ₹13,20,000 · 41%']],A('note','Pin it',{n:'Renewal: Lumen Grove is 41% of income'})],
+ ['rent',.7,'r','pay','Rent rises the same week','Rent goes up 8% to ₹41,040 from 1 January. With 45-day terms, January\'s retainer would arrive in mid-February.',[['rent','increases by 8% on 1 January 2027'],['renewal','payable within forty-five (45) days']],A('note','Pin the cash-flow risk',{n:'Rent rises as payment terms stretch',r:1})],
+ ['invoice',.75,'r','pay','Already 29 days late','INV-031 was due on 16 Nov under 15-day terms and is still unpaid. Under the new terms an invoice like it wouldn\'t be due until 16 Dec.',[['invoice','Due: 16 November 2026'],['invoice','Status: Unpaid']],A('note','Pin: raise before signing',{n:'Raise INV-031 before signing the renewal',r:1})],
+ ['priya',.6,'i','pay','She offered to review contracts','In October Priya offered to review any contract before you sign, and warned about long payment terms.',[['priya','Send me any contract before you sign'],['priya','Watch for long payment terms']],A('compose','Send to Priya to review',{subj:'Could you look at this before Friday?'})],
+ ['d-2026-12-18',.8,'r','due','Countersign deadline','Clause 15 asks for a countersignature by 18 December. If unsigned, the current agreement ends on 31 December.',[['renewal','countersign by 18 December 2026']],A('schedule','Add the deadline',{e:'Lumen Grove: sign or reply'})],
+ ['d-2026-12-16',.6,'i',['pay','ip'],"Lunch with Kabir: he's seen this",'You\'re having lunch with Kabir on Wednesday, and he negotiated the same template.',[['d-2026-12-16','Lunch with Kabir'],['kabir','Pushed back']],A('schedule','Bring it to lunch',{e:'Ask Kabir about the template'})],
+ ['d-2026-12-17',.55,'i','due','Arjun is free Thursday afternoon','Arjun offered time on Wednesday or Thursday afternoon to talk about the template.',[['shot','Free to talk Wed or Thu afternoon']],A('schedule','Add a call with Arjun',{e:'Call Arjun, 4 pm'})],
+ ['d-2026-12-31',.4,'i','due','Current agreement ends','If the renewal isn\'t countersigned, this is the last day of the current agreement.',[['renewal','the current agreement ends on 31 December 2026']],A('schedule','Mark the end date',{e:'Lumen Grove agreement ends'})],
+ ['f-lumen',.3,'i',null,'Beside last year\'s agreement','Your other Lumen Grove files are here.',[],A('file','Move to Lumen Grove')],
+ ['trash',.5,'r',null,"Deleting it won't decline it",'If it isn\'t countersigned by 18 December, the current agreement just ends on 31 December.',[['renewal','If unsigned, the current agreement ends on 31 December 2026']],A('trash','Move to Trash')]]},
+c2026:{iss:{pay:'15-day payment terms',ip:'You keep unused work'},L:[
+ ['renewal',.95,'r','pay','3 changes in the renewal','The renewal stretches payment to 45 days, extends clause 9 to earlier work, and adds a beverage exclusivity clause.',[['c2026','payable within fifteen (15) days'],['renewal','payable within forty-five (45) days']],A('compare','Compare the two')],
+ ['portfolio',.7,'i','ip','Lets you show pages 6–9','Clause 9 of this year\'s agreement lets you keep unused concepts and show them with attribution.',[['c2026','may display them in a portfolio with attribution']],A('note','Pin the permission',{n:'Allowed by the 2026 agreement, clause 9'})],
+ ['invoice',.7,'r','pay','INV-031 was due in 15 days','Under this agreement INV-031 was due on 16 November. It is still unpaid.',[['c2026','payable within fifteen (15) days'],['invoice','Due: 16 November 2026']],A('note','Pin it',{n:'Late under the 2026 terms',r:1})],
+ ['arjun',.4,'i',null,'He signed this on 2 Jan','',[['c2026','Signed 2 January 2026 by Arjun Rao']],A('compose','Write to Arjun',{subj:'Our 2026 agreement'})],
+ ['f-lumen',.35,'i',null,'Signed copies belong here','',[],A('file','Move to Lumen Grove')],
+ ['trash',.55,'r',null,'Your only signed copy','',[['c2026','Signed 2 January 2026']],A('trash','Move to Trash')]]},
+invoice:{iss:{late:'29 days overdue',book:'Counted as received'},L:[
+ ['arjun',.9,'r','late','29 days overdue','INV-031 was due on 16 Nov. On 2 Dec Arjun said it was processing and would go out that week.',[['invoice','Due: 16 November 2026'],['arjun','INV-031 is processing, should go out this week.']],A('compose','Nudge Arjun',{subj:'INV-031 (November retainer)'})],
+ ['income',.8,'r','book','Counted as received, but unpaid','Your income sheet marks November\'s Lumen Grove retainer as received. INV-031 is still unpaid.',[['income','Nov · Lumen Grove retainer · ₹1,20,000 · Received'],['invoice','Status: Unpaid']],A('note','Pin the mismatch',{n:'November marked received, but INV-031 is unpaid',r:1})],
+ ['renewal',.7,'r','late','Raise this before signing','You hold more leverage before you countersign than after.',[['renewal','Please countersign by 18 December 2026']],A('note','Pin it',{n:'INV-031 unpaid: raise before signing',r:1})],
+ ['c2026',.6,'r','late','Late under 15-day terms','The 2026 agreement makes invoices payable within 15 days.',[['c2026','payable within fifteen (15) days']],A('note','Pin it',{n:'INV-031 late under clause 4',r:1})],
+ ['ideas',.5,'i','late','"Get paid on time (!!)"','It\'s on your list for next year.',[['ideas','get paid on time (!!)']],A('note','Pin it',{n:'INV-031: 29 days late'})],
+ ['d-2026-12-17',.4,'i','late','Arjun is free Thursday afternoon','',[['shot','Free to talk Wed or Thu afternoon']],A('schedule','Add a reminder',{e:'Ask Arjun about INV-031'})],
+ ['f-finance',.3,'i',null,'With your other bills','',[],A('file','Move to Finance')]]},
+portfolio:{iss:{ip:'Pages 6–9 and clause 9',use:'Pages 6–9 win work'},L:[
+ ['renewal',.9,'r','ip','Clause 9 would claim pages 6–9','The renewal makes unused concepts from earlier agreements Lumen Grove\'s, and bars showing them without consent.',[['renewal','The Designer may not display such work product without written consent.']],A('note','Pin it',{n:'Portfolio pages 6–9 affected by clause 9',r:1})],
+ ['leena',.7,'i','use','She cited pages 6–9','Leena\'s team picked you for Tidewell because of these pages.',[['leena','We loved the unused can concepts in your portfolio (pp. 6–9).']],A('compose','Send it to Leena',{subj:'Portfolio'})],
+ ['tidewell',.6,'i','use','The brief cites pages 6–9','',[['tidewell','the unused can concepts in your portfolio (pp. 6–9)']],A('note','Pin it',{n:'Brief cites portfolio pages 6–9'})],
+ ['whiteboard',.6,'i','use','This sketch is on page 8','',[['portfolio','p. 8: cold-brew can, from whiteboard to concept']],A('note','Pin them together',{n:'Source sketch for portfolio page 8'})],
+ ['c2026',.5,'i','ip','Allowed under your 2026 terms','',[['c2026','may display them in a portfolio with attribution']],A('note','Pin it',{n:'Pages 6–9 allowed under 2026 clause 9'})],
+ ['kabir',.5,'i',null,'He hosts your portfolio site','',[['kabir','Your portfolio site is on my server']],A('compose','Send Kabir the new PDF',{subj:'New portfolio PDF'})]]},
+whiteboard:{iss:{ip:'An unused concept'},L:[
+ ['portfolio',.7,'i','ip','Used on page 8','',[['portfolio','p. 8: cold-brew can, from whiteboard to concept']],A('note','Pin them together',{n:'Whiteboard source of page 8'})],
+ ['renewal',.7,'r','ip','Clause 9 would make it theirs','Unused concepts from earlier work become Lumen Grove\'s property under the renewal.',[['renewal','including preliminary sketches, unused concepts'],['whiteboard','Not chosen']],A('flag','Mark as claimed',{n:'This sketch is claimed by clause 9'})],
+ ['arjun',.5,'i',null,'Arjun is in this photo','',[['whiteboard','People: Arjun Rao']],A('share','Send to Arjun')],
+ ['tidewell',.4,'i','ip','The direction Tidewell liked','This sketch became page 8, one of the pages the Tidewell brief cites.',[['portfolio','p. 8: cold-brew can'],['tidewell','(pp. 6–9)']],A('note','Pin it',{n:'Related: portfolio p. 8'})],
+ ['f-lumen',.3,'i',null,'With the other workshop files','',[],A('file','Move to Lumen Grove')]]},
+shot:{iss:{why:'Why the terms changed'},L:[
+ ['renewal',.8,'i','why','Explains the changes','Arjun\'s heads-up: legal is moving every vendor to a standard template.',[['shot','legal is moving all vendors to our standard template for 2027']],A('note','Pin them together',{n:'Context: new vendor template'})],
+ ['kabir',.7,'i','why','He got the same template','',[['kabir','Lumen Grove sent me their new vendor template too.']],A('compose','Ask Kabir',{subj:'Same template?'})],
+ ['arjun',.6,'i','why',"His words: “shouldn't change much”",'Three clauses changed, two of them substantially.',[['shot',"Shouldn't change much for you"]],A('compose','Reply to Arjun',{subj:'Re: the new template',q:"Shouldn't change much for you :)"})],
+ ['d-2026-12-17',.5,'i','why','He offered Thursday afternoon','',[['shot','Free to talk Wed or Thu afternoon']],A('schedule','Add a call',{e:'Call Arjun, 4 pm'})],
+ ['trash',.4,'r',null,'Your only copy outside chat','',[],A('trash','Move to Trash')]]},
+rent:{iss:{rise:'Rent up 8% from 1 Jan'},L:[
+ ['renewal',.7,'r','rise','Rent rises as terms stretch','Rent goes up to ₹41,040 on 1 January, the same month the renewal stretches payment to 45 days.',[['rent','to ₹41,040 a month'],['renewal','payable within forty-five (45) days']],A('note','Pin the cash-flow risk',{n:'Rent rises as payment terms stretch',r:1})],
+ ['d-2027-01-05',.7,'i','rise','First rent at ₹41,040','',[['rent','payable by the 5th'],['rent','to ₹41,040 a month']],A('schedule','Add a reminder',{e:'Rent ₹41,040 due'})],
+ ['d-2027-01-01',.4,'i','rise','The 8% increase starts','',[['rent','increases by 8% on 1 January 2027']],A('schedule','Mark it',{e:'Rent rises 8%'})],
+ ['income',.5,'i','rise','Adds ₹36,480 a year','₹3,040 more a month, twelve times over.',[['rent','to ₹41,040 a month'],['rent','₹38,000 a month']],A('note','Pin it',{n:'Rent +₹36,480 in 2027'})],
+ ['f-finance',.3,'i',null,'With your bills','',[],A('file','Move to Finance')]]},
+income:{iss:{tax:'Advance tax due today',conc:'One client is 41%',book:'Nov marked received',eq:'No equipment expenses'},L:[
+ ['priya',.95,'r','tax','Advance tax is due today','The third advance-tax installment is due on 15 December. Priya asked for this sheet by 10 Dec.',[['priya','Need your income sheet by 10 Dec for the 15 Dec advance tax installment']],A('compose','Send it to Priya',{subj:'Income sheet for the 15 Dec installment'})],
+ ['d-2026-12-15',.85,'r','tax','Tax installment due today','',[['priya','15 Dec advance tax installment']],A('schedule','Add to today',{e:'Advance tax, 3rd installment'})],
+ ['ideas',.75,'r','conc','41% is over your 30% line','',[['ideas','no single client above 30% of income'],['income','Lumen Grove Coffee Co. · ₹13,20,000 · 41%']],A('note','Pin it',{n:'Lumen Grove is 41%: over the 30% line',r:1})],
+ ['invoice',.8,'r','book','Lists this as received','The sheet counts November\'s retainer as received, but this invoice is unpaid.',[['income','Nov · Lumen Grove retainer · ₹1,20,000 · Received'],['invoice','Status: Unpaid']],A('note','Pin the mismatch',{n:'Income sheet counts this as received',r:1})],
+ ['receipt',.7,'i','eq','Equipment shows ₹0','The sheet has no equipment expenses this year, but this ₹38,500 monitor was bought on 3 Nov.',[['income','Equipment · ₹0'],['receipt','₹38,500']],A('attach','Add ₹38,500 to equipment')],
+ ['renewal',.7,'i','conc','Lumen Grove is 41% of this','',[['income','Lumen Grove Coffee Co. · ₹13,20,000 · 41%']],A('note','Pin it',{n:'Lumen Grove: 41% of 2026 income'})],
+ ['f-finance',.3,'i',null,'With your tax papers','',[],A('file','Move to Finance')]]},
+receipt:{iss:{eq:'₹38,500, not yet claimed'},L:[
+ ['income',.85,'i','eq','Not in your expenses yet','Your sheet shows ₹0 for equipment this year; this monitor cost ₹38,500 on 3 Nov.',[['income','Equipment · ₹0'],['receipt','₹38,500']],A('attach','Add ₹38,500 to equipment')],
+ ['priya',.8,'i','eq','She asked for receipts by 31 Dec','',[['priya','send receipts for equipment bought this year by 31 Dec']],A('compose','Send to Priya',{subj:'Equipment receipt: monitor'})],
+ ['f-finance',.5,'i',null,'With your tax papers','',[],A('file','Move to Finance')],
+ ['d-2026-12-31',.3,'i','eq','Receipts due to Priya','',[['priya','by 31 Dec']],A('schedule','Add a reminder',{e:'Receipts to Priya'})],
+ ['trash',.6,'r',null,'₹38,500 claimable: keep it','',[['receipt','₹38,500 incl. GST']],A('trash','Move to Trash')]]},
+ideas:{iss:{goals:'Your goals for 2027'},L:[
+ ['renewal',.8,'r','goals','Clashes with two of these goals','The renewal\'s exclusivity rules out beverage work, and Lumen Grove is already 41% of your income.',[['renewal','any other company in the beverage category'],['ideas','no single client above 30% of income']],A('note','Pin the clash',{n:'Clashes with your 2027 goals',r:1})],
+ ['income',.7,'r','goals','One client is 41%, your line is 30%','',[['income','Lumen Grove Coffee Co. · ₹13,20,000 · 41%'],['ideas','no single client above 30% of income']],A('note','Pin it',{n:'Over the 30% line',r:1})],
+ ['tidewell',.75,'i','goals','Matches three of your goals','A brand system, beverage packaging, and a second big client.',[['ideas','fewer, bigger brand systems'],['ideas','more packaging work: tea, coffee, beverages'],['tidewell','Brand and packaging system']],A('note','Pin it',{n:'Matches three 2027 goals'})],
+ ['leena',.5,'i','goals','Her brief is the work you listed','',[['leena','Tidewell Tea brief attached']],A('compose','Write to Leena',{subj:'Tidewell'})],
+ ['invoice',.5,'r','goals','"Get paid on time": 29 days late','',[['invoice','Due: 16 November 2026']],A('note','Pin it',{n:'29 days late',r:1})]]},
+tidewell:{iss:{excl:'Blocked by clause 12',due:'Answer due Tue 22 Dec',fit:'Fits your goals'},L:[
+ ['renewal',.9,'r','excl','Clause 12 forbids this','Tidewell is a tea brand, in the beverage category the renewal reserves for Lumen Grove for all of 2027.',[['renewal','any other company in the beverage category'],['tidewell','Tidewell Tea']],A('note','Pin the conflict',{n:'Blocks the Tidewell project',r:1})],
+ ['leena',.8,'r','due','Answer due Tue 22 Dec','',[['leena','Can you confirm by 22 Dec?']],A('compose','Reply to Leena',{subj:'Re: Tidewell'})],
+ ['d-2026-12-22',.75,'r','due','Leena needs your answer','',[['tidewell','Answer needed by: 22 December 2026']],A('schedule','Add the deadline',{e:'Answer Leena on Tidewell'})],
+ ['d-2027-01-07',.6,'i','due','Kickoff would be here','',[['leena','Kickoff 7 Jan']],A('schedule','Hold the date',{e:'Tidewell kickoff (tentative)'})],
+ ['ideas',.7,'i','fit','Matches three of your goals','',[['ideas','fewer, bigger brand systems'],['ideas','more packaging work: tea, coffee, beverages']],A('note','Pin it',{n:'Fits three 2027 goals'})],
+ ['portfolio',.55,'i','fit','Cites pages 6–9','',[['tidewell','(pp. 6–9)']],A('note','Pin it',{n:'Cited by the Tidewell brief'})]]},
+maphoto:{iss:{ma:'Ma'},L:[
+ ['ma',.9,'i','ma','She asked for this one','',[['ma','Send me that Kovalam photo, the one where I am laughing.']],A('share','Send to Ma')],
+ ['d-2026-12-20',.8,'i','ma','Her birthday is Sunday','',[['d-2026-12-20',"Ma's birthday"]],A('schedule','Print it for Sunday',{e:'Frame the Kovalam photo'})],
+ ['trash',.5,'r',null,'Not in any album','This may be your only copy.',[['maphoto','Albums: None']],A('trash','Move to Trash')]]},
+arjun:{iss:{lg:'Lumen Grove'},L:[
+ ['renewal',.8,'i','lg','Sent this; wants it by Fri','',[['arjun','Need it countersigned by the 18th.']],A('compose','Reply to Arjun',{subj:'Re: 2027 renewal'})],
+ ['invoice',.85,'r','lg','Owes you this: 29 days late','',[['invoice','Due: 16 November 2026'],['arjun','should go out this week']],A('compose','Nudge Arjun',{subj:'INV-031 (November retainer)'})],
+ ['whiteboard',.5,'i',null,"He's in this photo",'',[['whiteboard','People: Arjun Rao']],A('share','Send to Arjun')],
+ ['d-2026-12-17',.6,'i','lg',"He's free Thursday afternoon",'',[['shot','Free to talk Wed or Thu afternoon']],A('schedule','Add a call',{e:'Call Arjun, 4 pm'})]]},
+priya:{iss:{tax:'Tax and receipts'},L:[
+ ['income',.9,'r','tax',"Needs this for today's tax",'',[['priya','Need your income sheet by 10 Dec for the 15 Dec advance tax installment']],A('compose','Send it to Priya',{subj:'Income sheet'})],
+ ['receipt',.7,'i','tax','She asked for receipts','',[['priya','send receipts for equipment bought this year by 31 Dec']],A('compose','Send to Priya',{subj:'Equipment receipt'})],
+ ['renewal',.6,'i',null,'Offered to review contracts','',[['priya','Send me any contract before you sign']],A('compose','Send to Priya',{subj:'Contract review'})],
+ ['d-2026-12-15',.7,'r','tax','Advance tax due today','',[['priya','15 Dec advance tax installment']],A('schedule','Add to today',{e:'Advance tax, 3rd installment'})]]},
+leena:{iss:{tw:'Tidewell'},L:[
+ ['tidewell',.8,'i','tw','Her brief; answer by 22 Dec','',[['leena','Can you confirm by 22 Dec?']],A('compose','Reply to Leena',{subj:'Re: Tidewell'})],
+ ['renewal',.75,'r','tw','Clause 12 blocks her project','',[['renewal','any other company in the beverage category']],A('note','Pin the conflict',{n:'Blocks Leena\'s Tidewell project',r:1})],
+ ['portfolio',.6,'i','tw','She cited pages 6–9','',[['leena','(pp. 6–9)']],A('compose','Send it to Leena',{subj:'Portfolio'})],
+ ['d-2026-12-22',.7,'r','tw','Wants your answer here','',[['leena','Can you confirm by 22 Dec?']],A('schedule','Add the deadline',{e:'Answer Leena on Tidewell'})]]},
+kabir:{iss:{tpl:'The Lumen Grove template'},L:[
+ ['renewal',.85,'i','tpl','He beat this same template','',[['kabir','got net 30 and they dropped the "prior agreements" line']],A('compose','Ask Kabir',{subj:'The Lumen Grove template'})],
+ ['shot',.6,'i','tpl','He got the same message','',[['kabir','Lumen Grove sent me their new vendor template too.']],A('compose','Ask Kabir',{subj:'Same template?'})],
+ ['d-2026-12-16',.7,'i','tpl','Lunch Wednesday: ask him then','',[['d-2026-12-16','Lunch with Kabir']],A('schedule','Add a note to lunch',{e:'Ask about the template'})],
+ ['portfolio',.5,'i',null,'He hosts your portfolio site','',[['kabir','Your portfolio site is on my server']],A('compose','Send Kabir the PDF',{subj:'New portfolio PDF'})]]},
+ma:{iss:{bd:'Birthday on Sunday'},L:[
+ ['maphoto',.9,'i','bd','She asked for this photo','',[['ma','Send me that Kovalam photo']],A('share','Send it to Ma')],
+ ['d-2026-12-20',.8,'i','bd','Her birthday is Sunday','',[['ma','Are you coming on the 20th?']],A('schedule','Add a reminder',{e:'Call Ma in the morning'})]]}
+};
+const COMPARE={'c2026|renewal':[
+ ['Payment (cl. 4)','Within 15 days','Within 45 days',1],
+ ['Ownership (cl. 9)','Final deliverables only; you keep sketches and unused concepts and may show them','Everything, including work made under earlier agreements; you may not show it',1],
+ ['Exclusivity (cl. 12)','None','No other beverage companies during 2027',1],
+ ['Fee (cl. 3)','₹1,20,000 a month','₹1,20,000 a month',0],
+ ['Term (cl. 1)','Calendar 2026','Calendar 2027',0]]};
+
+/* ---------------- state ---------------- */
+const fresh=()=>({mode:'rel',reveal:'field',placebo:false,pos:{},filed:{},pins:{},events:{},equip:false,seen:false});
+let st=fresh();
+if(!EMBED)try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st=Object.assign(fresh(),s)}catch(e){}
+const save=()=>{if(!EMBED)try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}post()};
+const trace=[];const T0=performance.now();
+const tr=(type,a,b,x)=>{trace.push({t:Math.round((performance.now()-T0)/1000),type,a,b,x});if(trace.length>400)trace.shift();if(labOpen)renderLab()};
+
+/* ---------------- text helpers ---------------- */
+function contentOf(o){
+ if(o.id==='income'&&st.equip)return o.c.map(b=>b.tbl&&b.tbl.rows.some(r=>r[0]==='Equipment')?{tbl:{head:b.tbl.head,rows:b.tbl.rows.map(r=>r[0]==='Equipment'?['Equipment','₹38,500']:r)}}:b);
+ return o.c||[];
+}
+function blocksText(c){return c.map(b=>b.h||b.p||(b.kv?b.kv.map(([k,v])=>k+': '+v).join('\n'):'')||(b.tbl?[b.tbl.head,...b.tbl.rows].map(r=>r.join(' · ')).join('\n'):'')||(b.msgs?b.msgs.map(m=>m.d+', '+m.from+': '+m.t).join('\n'):'')||(b.list?b.list.map(x=>'- '+x).join('\n'):'')).filter(Boolean).join('\n')}
+function textOf(o){
+ if(o.k==='day'){const ev=[...(EVENTS[o.iso]||[]),...(st.events[o.id]||[])];return o.long+(o.today?' (today)':'')+'\n'+(ev.length?ev.join('\n'):'No events')}
+ if(o.k==='folder'||o.k==='trash')return (o.k==='trash'?'Trash':'Folder: '+o.t)+'\nContains: '+([...(o.files||[]),...filedIn(o.id).map(x=>x.t)].join(', ')||'nothing');
+ return blocksText(contentOf(o));
+}
+const norm=s=>String(s).toLowerCase().replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/\s+/g,' ').trim();
+const found=(src,q)=>!!BY[src]&&norm(textOf(BY[src])).includes(norm(q));
+function checkAuthored(){let ok=0,bad=[];for(const[id,a]of Object.entries(AUTH))for(const l of a.L)for(const[s,q]of l[6]){if(found(s,q))ok++;else bad.push(id+'→'+l[0]+': '+s+' "'+q+'"')}return{ok,bad}}
+const AUTHCHECK=(()=>{const sv=st;st=fresh();const r=checkAuthored();st=sv;return r})();
+if(AUTHCHECK.bad.length)console.warn('Evidence not found:',AUTHCHECK.bad);
+
+/* ---------------- links ---------------- */
+function authLinks(id){const a=AUTH[id];if(!a)return null;return{iss:a.iss,L:a.L.map(l=>({to:l[0],s:l[1],tone:l[2]==='r'?'risk':'info',is:l[3]==null?[]:[].concat(l[3]),hint:l[4],why:l[5],ev:l[6],act:l[7]}))}}
+const linksFor=authLinks;
+
+/* ---------------- illustrations ---------------- */
+const ILL={
+wb:`<svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice"><rect width="200" height="150" fill="#D9D3C8"/><rect x="12" y="10" width="176" height="114" rx="4" fill="#FBFBF8" stroke="#B5AFA4" stroke-width="3"/><rect x="32" y="32" width="28" height="52" rx="8" fill="none" stroke="#2B44D6" stroke-width="2.6"/><path d="M32 45h28M32 72h28" stroke="#2B44D6" stroke-width="2"/><rect x="82" y="28" width="30" height="58" rx="9" fill="none" stroke="#2B44D6" stroke-width="2.6"/><path d="M88 52q9-9 18 0" fill="none" stroke="#D63D25" stroke-width="2.4"/><rect x="136" y="34" width="26" height="50" rx="7" fill="none" stroke="#2B44D6" stroke-width="2.6"/><path d="M128 30L170 90M170 30L128 90" stroke="#D63D25" stroke-width="2.4" stroke-linecap="round"/><path d="M30 100h64M30 109h40M120 104h46" stroke="#4B4B52" stroke-width="2.2" stroke-linecap="round"/><rect x="38" y="124" width="124" height="7" rx="2" fill="#B5AFA4"/><rect x="60" y="120" width="14" height="5" rx="2" fill="#2B44D6"/><rect x="80" y="120" width="14" height="5" rx="2" fill="#D63D25"/></svg>`,
+chat:`<svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice"><rect width="200" height="150" fill="#EEF0F3"/><rect width="200" height="26" fill="#FFFFFF"/><circle cx="18" cy="13" r="7" fill="#F3CBA5"/><rect x="31" y="9" width="46" height="8" rx="4" fill="#3A3A42"/><rect x="14" y="40" width="150" height="62" rx="12" fill="#FFFFFF"/><rect x="24" y="52" width="122" height="6" rx="3" fill="#55555E"/><rect x="24" y="64" width="128" height="6" rx="3" fill="#55555E"/><rect x="24" y="76" width="96" height="6" rx="3" fill="#55555E"/><rect x="24" y="88" width="60" height="5" rx="2.5" fill="#A5A5AE"/><rect x="0" y="124" width="200" height="26" fill="#FFFFFF"/><rect x="12" y="131" width="150" height="12" rx="6" fill="#EEF0F3"/></svg>`,
+rc:`<svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice"><rect width="200" height="150" fill="#C9B79F"/><path d="M58 6h84v128l-7-5-7 5-7-5-7 5-7-5-7 5-7-5-7 5-7-5-7 5-7-5-7 5z" fill="#FFFEFA"/><rect x="74" y="18" width="52" height="7" rx="2" fill="#3A3A42"/><rect x="68" y="36" width="64" height="4" rx="2" fill="#9A9AA2"/><rect x="68" y="46" width="40" height="4" rx="2" fill="#9A9AA2"/><rect x="68" y="62" width="44" height="5" rx="2" fill="#55555E"/><rect x="116" y="62" width="16" height="5" rx="2" fill="#55555E"/><rect x="68" y="74" width="30" height="4" rx="2" fill="#9A9AA2"/><rect x="68" y="96" width="30" height="7" rx="2" fill="#17171B"/><rect x="106" y="96" width="26" height="7" rx="2" fill="#17171B"/><rect x="80" y="114" width="40" height="4" rx="2" fill="#9A9AA2"/></svg>`,
+beach:`<svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2A877"/><stop offset="1" stop-color="#F9DDB7"/></linearGradient><linearGradient id="se" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3C7FA3"/><stop offset="1" stop-color="#67AFC9"/></linearGradient></defs><rect width="200" height="70" fill="url(#sk)"/><circle cx="150" cy="60" r="16" fill="#FCE9C8"/><rect y="66" width="200" height="40" fill="url(#se)"/><path d="M0 104q25-8 50 0t50 0 50 0 50 0v46H0z" fill="#EAD3A8"/><path d="M0 100q25-6 50 0t50 0 50 0 50 0" fill="none" stroke="#FFFFFF" stroke-width="3" opacity=".8"/><g fill="#3D2C2A"><circle cx="78" cy="84" r="5.5"/><path d="M73 90h10l3 26h-16z"/><path d="M74 92l-10-12M82 92l10-12" stroke="#3D2C2A" stroke-width="3" stroke-linecap="round"/><path d="M73 116l-2 12M83 116l2 12" stroke="#3D2C2A" stroke-width="3" stroke-linecap="round"/></g><ellipse cx="78" cy="131" rx="13" ry="2.5" fill="#000" opacity=".12"/></svg>`};
+const TAG={pdf:['PDF','#ff4a2b'],txt:['TXT','#f0a400'],xls:['XLSX','#14a05a']};
+function docSvg(k){const[tg,c]=TAG[k];return `<svg width="64" height="80" viewBox="0 0 64 80"><path d="M6 1.5h38L62.5 20v54.5a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V5.5a4 4 0 0 1 4-4z" fill="var(--card)" stroke="var(--line2)"/><path d="M44 1.5V16a4 4 0 0 0 4 4h14.5" fill="none" stroke="var(--line2)"/><g fill="var(--line)">${k==='xls'?'<rect x="10" y="28" width="44" height="30" rx="2" fill="none" stroke="var(--line2)"/><path d="M10 38h44M10 48h44M25 28v30M40 28v30" stroke="var(--line2)"/>':'<rect x="10" y="26" width="40" height="3.5" rx="1.75"/><rect x="10" y="34" width="44" height="3.5" rx="1.75"/><rect x="10" y="42" width="34" height="3.5" rx="1.75"/><rect x="10" y="50" width="42" height="3.5" rx="1.75"/>'}</g><rect x="6" y="62" width="${tg.length*7+8}" height="12" rx="3" fill="${c}"/><text x="${6+(tg.length*7+8)/2}" y="71" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff" font-family="Geist,Inter,Arial,sans-serif">${tg}</text></svg>`}
+const FOLD=`<svg width="70" height="56" viewBox="0 0 70 56"><path d="M4 10a4 4 0 0 1 4-4h18l6 6h30a4 4 0 0 1 4 4v4H4z" fill="#4c96ff"/><rect x="4" y="16" width="62" height="38" rx="5" fill="#7cb4ff"/></svg>`;
+const BIN=`<svg width="56" height="60" viewBox="0 0 56 60"><rect x="8" y="8" width="40" height="6" rx="3" fill="var(--line2)"/><rect x="22" y="3" width="12" height="6" rx="2" fill="var(--line2)"/><path d="M11 16h34l-3 40a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z" fill="var(--card2)" stroke="var(--line2)"/><path d="M21 24v26M28 24v26M35 24v26" stroke="var(--line2)" stroke-width="2" stroke-linecap="round"/></svg>`;
+const ARR=`<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2v4a2 2 0 0 0 2 2h6M7 5l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function icon(o){
+ if(o.k==='img')return `<div class="ic thumb">${ILL[o.ill]||''}</div>`;
+ if(o.k==='person')return `<div class="ic av" style="background:${o.col}">${esc(o.ini)}</div>`;
+ if(o.k==='folder')return `<div class="ic fold">${FOLD}</div>`;
+ if(o.k==='trash')return `<div class="ic bin">${BIN}</div>`;
+ return `<div class="ic doc">${docSvg(o.k)}</div>`}
+
+/* ---------------- render ---------------- */
+const desk=$('#desk'),stage=$('#stage'),lay=$('#lay'),th=$('#th'),vp=$('#vp');
+function filedIn(fid){return OBJ.filter(o=>st.filed[o.id]===fid)}
+function render(){
+ const objs=OBJ.filter(o=>o.k!=='day');
+ desk.innerHTML='<div class="panel" aria-hidden="true"></div>'+objs.map(o=>{const p=st.pos[o.id]||[o.x,o.y];const n=(st.pins[o.id]||[]).length,rk=(st.pins[o.id]||[]).some(x=>x.r);
+  const cnt=(o.k==='folder'||o.k==='trash')?`<div class="cnt">${(o.files.length+filedIn(o.id).length)||'Empty'}${(o.files.length+filedIn(o.id).length)?' items':''}</div>`:'';
+  return `<div class="o${o.carry?'':' static'}${o.k==='person'?' person':''}" data-id="${o.id}" style="left:${p[0]}px;top:${p[1]}px"${st.filed[o.id]?' hidden':''}>${icon(o).replace('</div>',n?`<span class="bd${rk?' r':''}">${n}</span></div>`:'</div>')}<div class="t">${esc(o.t)}</div>${o.s?`<div class="s">${esc(o.s)}</div>`:''}${cnt}</div>`}).join('')+
+ `<div class="cal" id="cal"><h3>December – January <span>Today is Tue 15 Dec</span></h3><div class="wk hd">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div>${d}</div>`).join('')}</div><div class="wk">${OBJ.filter(o=>o.k==='day').map(d=>{const ev=[...(EVENTS[d.iso]||[]).map(e=>[e,0]),...(st.events[d.id]||[]).map(e=>[e,1])];return `<div class="day${d.past?' past':''}${d.today?' today':''}" data-id="${d.id}" title="${esc(d.long)}"><div class="n">${d.n}${d.n===1?' '+(d.iso.startsWith('2027')?'Jan':''):''}</div>${ev.slice(0,2).map(([e,nw])=>`<div class="ev${nw?' new':''}">${esc(e)}</div>`).join('')}</div>`}).join('')}</div></div>`;
+}
+let scale=1;
+function fit(){const w=vp.clientWidth,h=vp.clientHeight;scale=Math.min(w/W0,h/H0,1.25);const ox=Math.max(0,(w-W0*scale)/2),oy=Math.max(0,(h-H0*scale)/2);stage.style.transform=`translate(${ox}px,${oy}px) scale(${scale})`;
+ const nw=$('#narrow');if(scale<.62&&!st.narrowOk){if(!nw){const d=D.createElement('div');d.className='narrow';d.id='narrow';d.innerHTML='<span>This experiment is built for a wide window. Widen it if you can; everything still works smaller.</span><button>OK</button>';d.querySelector('button').onclick=()=>{st.narrowOk=true;save();d.remove()};D.body.appendChild(d)}}else if(nw&&scale>=.62)nw.remove()}
+const ro=new ResizeObserver(fit);ro.observe(vp);
+const toStage=e=>{const r=stage.getBoundingClientRect();return{x:(e.clientX-r.left)/scale,y:(e.clientY-r.top)/scale}};
+function rectOf(el){const r=el.getBoundingClientRect(),s=stage.getBoundingClientRect();return{x:(r.left-s.left)/scale,y:(r.top-s.top)/scale,w:r.width/scale,h:r.height/scale}}
+const elOf=id=>desk.querySelector(`[data-id="${CSS.escape(id)}"]`);
+const icOf=id=>{const e=elOf(id);return e&&(e.classList.contains('day')?e:e.querySelector('.ic'))};
+
+/* ---------------- drag engine ---------------- */
+let press=null,drag=null,raf=0;
+desk.addEventListener('pointerdown',e=>{
+ if(e.button!==0||drag)return;const el=e.target.closest('.o,.day');if(!el)return;
+ const o=BY[el.dataset.id];const p=toStage(e);
+ press={o,el,pid:e.pointerId,sx:p.x,sy:p.y};
+ if(o.carry){try{el.setPointerCapture(e.pointerId)}catch(_){}}
+ e.preventDefault();
+});
+D.addEventListener('pointermove',e=>{
+ if(press&&!drag&&e.pointerId===press.pid){const p=toStage(e);if(Math.hypot(p.x-press.sx,p.y-press.sy)>4&&press.o.carry)startCarry(p)}
+ if(drag&&e.pointerId===drag.pid){const p=toStage(e);drag.px=p.x;drag.py=p.y;const now=performance.now();drag.hist.push([now,p.x,p.y]);while(drag.hist.length&&now-drag.hist[0][0]>140)drag.hist.shift();if(!raf)raf=requestAnimationFrame(frame)}
+});
+D.addEventListener('pointerup',e=>{
+ if(drag&&e.pointerId===drag.pid){endCarry(true);press=null;return}
+ if(press&&e.pointerId===press.pid){const o=press.o;press=null;openQL(o)}
+});
+D.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.pid)endCarry(false);press=null});
+D.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){if(drag){endCarry(false);return}closeSheets();closePop()}
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!e.target.closest('input,textarea')){e.preventDefault();undo()}
+});
+
+function startCarry(p){
+ const{o,el}=press;const home=st.pos[o.id]||[o.x,o.y];if(press.pid!=='demo')hideWhisper();
+ const rel=st.mode==='rel';
+ drag={o,el,pid:press.pid,ox:press.sx-home[0],oy:press.sy-home[1],home,px:p.x,py:p.y,hist:[[performance.now(),p.x,p.y]],tilt:0,armed:null,armT:0,pv:null,focus:null,labels:new Map(),seenSet:new Set(),placebo:false,pending:false};
+ {const ic=el.querySelector('.ic');drag.icx=ic.offsetLeft+ic.offsetWidth/2;drag.eh=el.offsetHeight}
+ el.classList.add('lift');D.body.classList.add('carry');D.body.classList.toggle('rel',rel);
+ const g=D.createElement('div');g.className='ghost';const r=rectOf(el.querySelector('.ic'));Object.assign(g.style,{left:r.x-4+'px',top:r.y-4+'px',width:r.w+8+'px',height:r.h+8+'px'});desk.appendChild(g);drag.ghost=g;
+ // targets
+ drag.targets=[...desk.querySelectorAll('.o:not([hidden]),.day')].filter(t=>t!==el).map(t=>{const id=t.dataset.id;const ic=t.classList.contains('day')?t:t.querySelector('.ic');return{id,el:t,ic,r:rectOf(ic),o:BY[id]}});
+ tr('carry',o.id,null,st.mode);
+ drag.plain=D.createElement('div');drag.plain.className='lb plain armed';lay.appendChild(drag.plain);
+ if(rel)applyField();
+ frame();
+}
+function applyField(){
+ const d=drag;if(!d)return;const lk=linksFor(d.o.id);
+ d.by=new Map();
+ if(lk){for(const l of lk.L){if(!d.by.has(l.to))d.by.set(l.to,[]);d.by.get(l.to).push(l)}
+  if(st.placebo&&Math.random()<.4){d.placebo=true;const ids=[...d.by.keys()],vals=ids.map(i=>d.by.get(i));for(let i=vals.length-1;i>0;i--){const j=Math.floor(Math.random()*i);[vals[i],vals[j]]=[vals[j],vals[i]]}const nb=new Map();ids.forEach((id,i)=>nb.set(id,vals[i].map(l=>Object.assign({},l,{to:id,act:{k:'placebo',l:l.act.l}}))));d.by=nb}}
+ d.iss=lk?lk.iss:{};
+ for(const t of d.targets){const ls=d.by.get(t.id);const host=t.el;host.classList.remove('hot','q');host.style.removeProperty('--s');
+  if(ls){const best=Math.max(...ls.map(l=>l.s));host.style.setProperty('--s',best.toFixed(2));host.style.setProperty('--tc',ls.some(l=>l.tone==='risk'&&l.s>=best-.05)?'var(--risk)':'var(--acc)');if(st.reveal!=='prox')host.classList.add('hot')}
+  else if(st.reveal!=='prox')host.classList.add('q')}
+ for(const[id,lb]of d.labels){lb.remove()}d.labels.clear();
+ for(const id of d.by.keys()){const lb=D.createElement('div');lb.className='lb';lay.appendChild(lb);d.labels.set(id,lb)}
+
+ if(!d.fc){d.fc=D.createElement('div');d.fc.className='fc';lay.appendChild(d.fc)}
+}
+function pick(id){const d=drag,ls=d.by&&d.by.get(id);if(!ls)return null;if(d.focus){const f=ls.filter(l=>l.is.includes(d.focus));if(f.length)return f.sort((a,b)=>b.s-a.s)[0]}return[...ls].sort((a,b)=>b.s-a.s)[0]}
+function convAct(o,t){
+ if(!t)return null;const k=t.k;
+ if(k==='folder')return A('file','Move to '+t.t);if(k==='trash')return A('trash','Move to Trash');
+ if(k==='person'&&o.k!=='person')return A(o.k==='img'?'share':'compose',(o.k==='img'?'Send to ':'Email to ')+t.t.split(' ')[0],{conv:1});
+ if(k==='day')return A('schedule','Add to '+t.t,{e:o.k==='person'?'Meet '+o.t.split(' ')[0]:o.t,conv:1});
+ return null}
+function frame(){
+ raf=0;const d=drag;if(!d)return;
+ const x=d.px-d.ox,y=d.py-d.oy;const tn=performance.now(),h=d.hist.filter(p=>tn-p[0]<120),vx=h.length>1?(h[h.length-1][1]-h[0][1])/Math.max(16,tn-h[0][0]):0;
+ d.tilt+=((RM?0:Math.max(-4,Math.min(4,vx*5)))-d.tilt)*.25;
+ d.el.style.transform=`translate(${x-d.home[0]}px,${y-d.home[1]}px) scale(1.05) rotate(${d.tilt.toFixed(2)}deg)`;
+ // armed target under pointer
+ let arm=null;for(const t of d.targets){const r=t.r,pd=6;if(d.px>=r.x-pd&&d.px<=r.x+r.w+pd&&d.py>=r.y-pd&&d.py<=r.y+r.h+pd){if(!arm||r.w*r.h<arm.r.w*arm.r.h)arm=t}}
+ const rel=st.mode==='rel';const now=performance.now();
+ let link=arm&&rel?pick(arm.id):null;
+ const conv=arm?convAct(d.o,arm.o):null;
+ d.over=arm;if(arm&&!link&&!conv&&!(d.placebo&&d.by.get(arm.id)))arm=null;
+ if(arm!==d.armed){if(d.armed){d.armed.el.classList.remove('arm','plain')}d.armed=arm;d.armT=now;hidePv();if(arm){arm.el.classList.add('arm');if(!link)arm.el.classList.add('plain');tr('over',d.o.id,arm.id,link?'hint':'plain')}}
+ // labels
+ const paths=[];
+ if(rel){
+  const items=[];for(const t of d.targets){if(!d.labels.has(t.id))continue;const cx=t.r.x+t.r.w/2,cy=t.r.y+t.r.h/2;items.push({t,dist:Math.hypot(d.px-cx,d.py-cy),cx,cy})}
+  items.sort((a,b)=>a.dist-b.dist);const placed=[];
+  const order=items.map((it,i)=>[it,i]).sort((a,b)=>(d.armed===b[0].t)-(d.armed===a[0].t));
+  order.forEach(([it,i])=>{const lb=d.labels.get(it.t.id);const l=pick(it.t.id);let op;
+   if(st.reveal==='all')op=1;else op=i<2?Math.max(0,Math.min(1,(R-it.dist)/(R*.45))):0;
+   const isArm=d.armed===it.t;if(isArm)op=1;
+   if(d.pv&&!isArm)op=Math.min(op,.25);
+   const key=l.hint+'|'+(isArm?1:0);
+   if(lb.dataset.k!==key){const swap=lb.dataset.k&&lb.dataset.k.split('|')[0]!==l.hint;lb.className='lb'+(l.tone==='risk'?' risk':'')+(isArm?' armed':'')+(swap?' swap':'');lb.innerHTML=`<div class="h">${esc(l.hint)}</div><div class="a">${ARR}<span>${esc(l.act.l)}</span></div>`;lb.dataset.k=key;lb._w=lb.offsetWidth;lb._h=lb.offsetHeight}
+   lb.style.opacity=op.toFixed(3);
+   if(op>0){place(lb,it.t,lb._w,lb._h,placed);if(op>.85&&!d.seenSet.has(it.t.id)){d.seenSet.add(it.t.id);tr('hint',d.o.id,it.t.id,l.hint)}
+    if(!isArm||true)paths.push({x1:d.px,y1:d.py,t:it.t,op:op*(isArm?.9:.55),risk:l.tone==='risk'})}
+  });
+ }
+ // plain label for silent armed target (relational mode only)
+ if(d.plain){if(d.armed&&!link&&conv){d.plain.innerHTML=`<div class="h">${esc(conv.l)}</div>`;d.plain.style.opacity=1;place(d.plain,d.armed,d.plain.offsetWidth,d.plain.offsetHeight)}else d.plain.style.opacity=0}
+ // threads
+ th.innerHTML=paths.map(p=>{const r=p.t.r,cx=r.x+r.w/2,cy=r.y+r.h/2,dx=cx-p.x1,dy=cy-p.y1,L=Math.hypot(dx,dy)||1,rad=Math.min(r.w,r.h)/2+4;if(L<rad+6)return'';const ex=cx-dx/L*rad,ey=cy-dy/L*rad,mx=(p.x1+ex)/2-dy/L*L*.12,my=(p.y1+ey)/2+dx/L*L*.12;return `<path d="M${p.x1.toFixed(1)} ${p.y1.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" style="stroke:var(${p.risk?'--risk':'--acc'})" stroke-opacity="${p.op.toFixed(2)}"${p.op<.8?' stroke-dasharray="3 5"':''}/>`}).join('');
+ // dwell -> preview
+ if(rel&&d.armed&&link&&!d.pv&&!d.demo){const sp=speed();if(now-d.armT>DWELL&&sp<.12)showPv(d.armed,link)}
+ if(d.pv&&!d.armed)hidePv();
+ // focus chip + reading chip
+ if(d.fc){const show=rel&&d.focus&&d.iss[d.focus];if(show){d.fc.textContent='Following: '+d.iss[d.focus];d.fc.style.opacity=1;d.fc.style.transform=`translate(${x+d.icx-d.fc.offsetWidth/2}px,${y+d.eh+10}px)`}else d.fc.style.opacity=0}
+ raf=requestAnimationFrame(frame);
+}
+function speed(){const tn=performance.now(),h=drag.hist.filter(p=>tn-p[0]<140);if(h.length<2)return 0;const a=h[0],b=h[h.length-1];return Math.hypot(b[1]-a[1],b[2]-a[2])/Math.max(40,tn-a[0])}
+function place(lb,t,w,h,placed){const r=t.r;const lp=t.o.lp||'top';const cl=(x,y)=>[Math.max(4,Math.min(W0-w-4,x)),Math.max(4,Math.min(H0-h-4,y))];
+ const c=lp==='left'?[cl(r.x-w-12,r.y+r.h/2-h/2),cl(r.x-w-12,r.y+r.h/2-h/2-h-6),cl(r.x-w-12,r.y+r.h/2+h/2+6)]
+  :[cl(r.x+r.w/2-w/2,r.y-h-10),cl(r.x+r.w/2-w/2,r.y-2*h-16),cl(r.x+r.w/2-w/2,r.y+r.h+(t.o.k==='day'?6:44))];
+ const hit=([x,y])=>placed&&placed.some(p=>x<p[0]+p[2]+6&&x+w+6>p[0]&&y<p[1]+p[3]+4&&y+h+4>p[1]);
+ let [x,y]=c.find(p=>!hit(p))||c[0];
+ if(placed)placed.push([x,y,w,h]);lb.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;lb._x=x;lb._y=y}
+function showPv(t,l){
+ const d=drag;const pv=D.createElement('div');pv.className='pv'+(l.tone==='risk'?' risk':'');
+ const ev=(l.ev||[]).map(([s,q])=>`<div class="ev"><q>${esc(q)}</q><small>${esc(BY[s]?BY[s].t:s)}</small></div>`).join('');
+ pv.innerHTML=`<div class="ph">${esc(l.hint)}</div>${l.why?`<p>${esc(l.why)}</p>`:''}${ev}<div class="pf">Release to ${esc(l.act.l.charAt(0).toLowerCase()+l.act.l.slice(1))}</div>`;
+ lay.appendChild(pv);const w=pv.offsetWidth,h=pv.offsetHeight,r=t.r,my=r.y+r.h/2-h/2;
+ const cands=(t.o.lp==='left'?[[r.x-w-16,my]]:[]).concat([[r.x+r.w/2-w/2,r.y-h-14],[r.x+r.w+22,my],[r.x-w-22,my],[r.x+r.w/2-w/2,r.y+r.h+(t.o.k==='day'?8:46)]]);
+ const fits=([x,y])=>x>=4&&y>=4&&x+w<=W0-4&&y+h<=H0-4;let[x,y]=cands.find(fits)||cands[0];
+ x=Math.max(4,Math.min(W0-w-4,x));y=Math.max(4,Math.min(H0-h-4,y));pv.style.setProperty('--t0',`translate(${x}px,${y}px)`);pv.style.transform=`translate(${x}px,${y}px)`;
+ d.pv=pv;const lb=d.labels.get(t.id);if(lb)lb.style.visibility='hidden';
+ tr('preview',d.o.id,t.id,l.hint);
+ if(l.is&&l.is.length&&d.focus!==l.is[0]){d.focus=l.is[0];tr('focus',d.o.id,null,d.iss[d.focus]||d.focus)}
+ if(!raf)raf=requestAnimationFrame(frame)}
+function hidePv(){const d=drag;if(!d||!d.pv)return;d.pv.remove();d.pv=null;for(const lb of d.labels.values())lb.style.visibility=''}
+function endCarry(commit){
+ const d=drag;if(!d)return;if(commit){cancelAnimationFrame(raf);frame()}cancelAnimationFrame(raf);raf=0;
+ const t=d.armed,rel=st.mode==='rel';const link=t&&rel?pick(t.id):null;
+ // cleanup visuals
+ for(const lb of d.labels.values())lb.remove();d.plain&&d.plain.remove();d.fc&&d.fc.remove();d.rd&&d.rd.remove();d.pv&&d.pv.remove();th.innerHTML='';d.ghost.remove();
+ for(const x of d.targets)x.el.classList.remove('hot','q','arm','plain');D.body.classList.remove('carry','rel');
+ drag=null;
+ const o=d.o,el=d.el;el.classList.remove('lift');
+ const placebo=d.placebo;
+ if(!commit){flyBack(el);tr('cancel',o.id);if(placebo)toast('That carry was a placebo: its hints were shuffled between targets.');return}
+ if(t){
+  if(placebo&&d.by.get(t.id)){flyBack(el);tr('drop',o.id,t.id,'placebo');toast('Placebo carry: those hints were shuffled between targets, so nothing was done. Did anything feel off?');return}
+  const act=link?link.act:convAct(o,t.o);
+  if(act){tr('drop',o.id,t.id,(link?'hint: ':'type: ')+act.k);doAct(act,o,t,link,el);if(placebo)setTimeout(()=>toast('That carry was a placebo: its hints were shuffled.'),1600);return}
+  flyBack(el,true);tr('drop',o.id,t.id,'none');return}
+ if(d.over){flyBack(el,true);tr('drop',o.id,d.over.id,'nothing');return}
+ // empty desk: settle into the nearest free grid cell
+ const old=st.pos[o.id]||[o.x,o.y],[cx,cy]=snapCell(o,d.px-d.ox,d.py-d.oy);
+ el._home=d.home;settle(el,el.style.transform,cx,cy);
+ if(cx!==old[0]||cy!==old[1]){st.pos[o.id]=[cx,cy];save();tr('move',o.id);pushUndo(()=>{st.pos[o.id]=old;save();settle(el,'',old[0],old[1])},null)}
+ if(placebo)toast('That carry was a placebo: its hints were shuffled.')}
+/* desk grid: a drop on empty space lands in the nearest free cell */
+const GX=36,GY=52,PX=150,PY=184,CW=120,CH=130,NOGO=[[612,494,564,258],[1002,16,184,410]];
+const CELLS=[];for(let j=0;j<4;j++)for(let i=0;i<6;i++){const x=GX+i*PX,y=GY+j*PY;if(y+CH<=H0&&!NOGO.some(([l,t,w,h])=>x<l+w&&x+CW>l&&y<t+h&&y+CH>t))CELLS.push([x,y])}
+function snapCell(o,nx,ny){
+ const taken=OBJ.filter(q=>q!==o&&q.k!=='day'&&q.k!=='person'&&!st.filed[q.id]).map(q=>st.pos[q.id]||[q.x,q.y]);
+ let best=null,bd=Infinity;
+ for(const c of CELLS){if(taken.some(p=>Math.abs(p[0]-c[0])<PX/2&&Math.abs(p[1]-c[1])<PY/2))continue;const dd=(c[0]-nx)**2+(c[1]-ny)**2;if(dd<bd){bd=dd;best=c}}
+ return best||st.pos[o.id]||[o.x,o.y]}
+function settle(el,from,x,y){el.style.left=x+'px';el.style.top=y+'px';if(RM){el.style.transform='';return}
+ const m=from.match(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)(.*)/);el.style.transition='none';
+ if(m){const ox=parseFloat(m[1]),oy=parseFloat(m[2]);const p=el._home;el.style.transform=`translate(${p[0]+ox-x}px,${p[1]+oy-y}px)${m[3]}`}
+ void el.offsetWidth;el.style.transition='transform .24s cubic-bezier(.2,.8,.2,1)';el.style.transform='';
+ const done=()=>{el.style.transition='';el.removeEventListener('transitionend',done)};el.addEventListener('transitionend',done);setTimeout(done,320)}
+function flyBack(el,shake){if(RM){el.style.transform='';return}el.style.transition='transform .38s cubic-bezier(.2,.9,.3,1.12)';el.style.transform='';const done=()=>{el.style.transition='';el.removeEventListener('transitionend',done);if(shake){el.classList.add('shake');setTimeout(()=>el.classList.remove('shake'),340)}};el.addEventListener('transitionend',done);setTimeout(done,450)}
+function bump(id){const e=elOf(id);if(!e)return;e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');setTimeout(()=>e.classList.remove('bump'),420)}
+
+/* ---------------- actions ---------------- */
+let undoFn=null;
+function pushUndo(fn,msg){undoFn=fn;if(msg)toast(msg,true)}
+function undo(){if(!undoFn)return;const f=undoFn;undoFn=null;f();render();toast('Undone')}
+function doAct(act,o,t,link,el){
+ const tgt=t.o;
+ switch(act.k){
+ case 'file':case 'trash':{const fid=act.k==='trash'?'trash':tgt.id;const r=t.r,x=r.x+r.w/2-60,y=r.y;
+  if(RM){finish()}else{el.style.transition='transform .34s cubic-bezier(.4,0,.2,1),opacity .34s';const p=st.pos[o.id]||[o.x,o.y];el.style.transform=`translate(${x-p[0]}px,${y-p[1]}px) scale(.25)`;el.style.opacity='0';setTimeout(finish,330)}
+  function finish(){st.filed[o.id]=fid;save();el.style.transition='';el.style.transform='';el.style.opacity='';render();bump(fid);pushUndo(()=>{delete st.filed[o.id];save()},`${o.t} moved to ${fid==='trash'?'Trash':tgt.t}`)}
+  return}
+ case 'schedule':{flyBack(el);const e=act.e||o.t;(st.events[tgt.id]=st.events[tgt.id]||[]).push(e);save();render();pulseDay(tgt.id);pushUndo(()=>{st.events[tgt.id].pop();save()},`Added “${e}” to ${tgt.long}`);return}
+ case 'note':case 'flag':{flyBack(el);const n={n:act.n||link&&link.hint||o.t,r:act.k==='flag'||act.r?1:0,from:o.t};(st.pins[tgt.id]=st.pins[tgt.id]||[]).push(n);save();render();bump(tgt.id);pushUndo(()=>{st.pins[tgt.id].pop();save()},`Pinned to ${tgt.t}: “${n.n}”`);return}
+ case 'attach':{flyBack(el);const was=st.equip;st.equip=true;(st.pins.income=st.pins.income||[]).push({n:'Equipment updated: monitor, ₹38,500',r:0,from:BY.receipt.t});save();render();bump('income');pushUndo(()=>{st.equip=was;st.pins.income.pop();save()},'Income 2026: equipment now ₹38,500');return}
+ case 'compare':{flyBack(el);openCompare(o,tgt,link);return}
+ case 'compose':case 'share':{flyBack(el);const person=tgt.k==='person'?tgt:o.k==='person'?o:null;const item=o.k==='person'?tgt:o;openCompose({to:person,subj:act.subj||(act.conv?item.t:'Re: '+item.t),q:act.q||null,att:item.k==='person'||item.k==='day'?null:item,share:act.k==='share',conv:act.conv});return}
+ default:flyBack(el)}}
+function pulseDay(id){const e=elOf(id);if(!e)return;e.animate&&!RM&&e.animate([{transform:'scale(1)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'})}
+
+/* ---------------- sheets ---------------- */
+let scrim=null,sheet=null;
+function closeSheets(){if(sheet){sheet.remove();sheet=null}if(scrim){scrim.remove();scrim=null}}
+function openSheet(cls,html,modal){closeSheets();if(modal){scrim=D.createElement('div');scrim.className='scrim';D.body.appendChild(scrim);requestAnimationFrame(()=>scrim&&scrim.classList.add('on'));scrim.onclick=closeSheets}
+ sheet=D.createElement('div');sheet.className='sheet '+cls;sheet.innerHTML=html;D.body.appendChild(sheet);sheet.querySelectorAll('[data-x]').forEach(b=>b.onclick=closeSheets);return sheet}
+function blocksHtml(c){return c.map(b=>b.h?`<h4>${esc(b.h)}</h4>`:b.p?`<p>${esc(b.p)}</p>`:b.kv?`<dl>${b.kv.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`:b.tbl?`<table><thead><tr>${b.tbl.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.tbl.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:b.msgs?b.msgs.map(m=>`<div class="msg"><small>${esc(m.from)}, ${esc(m.d)}</small>${esc(m.t)}</div>`).join(''):b.list?`<ul>${b.list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:b.img?`<div class="big">${ILL[b.img]||''}</div>`:'').join('')}
+function openQL(o){
+ tr('open',o.id);
+ const pins=st.pins[o.id]||[];
+ let body='';
+ if(pins.length)body+=`<div class="pins">${pins.map((p,i)=>`<div class="${p.r?'r':''}">${esc(p.n)}<br><small>From carrying ${esc(p.from)}</small></div>`).join('')}</div>`;
+ if(o.k==='day')body+=`<h4>${esc(o.long)}</h4>${[...(EVENTS[o.iso]||[]),...(st.events[o.id]||[])].map(e=>`<p>${esc(e)}</p>`).join('')||'<p class="note">Nothing scheduled.</p>'}`;
+ else if(o.k==='folder'||o.k==='trash'){const f=filedIn(o.id);body+=(o.files||[]).map(x=>`<p>${esc(x)}</p>`).join('')+f.map(x=>`<p style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(x.t)}</span><button class="btn" data-back="${x.id}">Put back</button></p>`).join('')||'<p class="note">Empty.</p>'}
+ else body+=blocksHtml(contentOf(o));
+ const s=openSheet('ql',`<div class="sh-h">${o.k==='day'?'':`<div class="hic">${icon(o)}</div>`}<div class="ti"><b>${esc(o.t)}</b><span>${esc(o.s||'')}</span></div><button class="x" data-x aria-label="Close">×</button></div><div class="sh-b">${body}</div>`);
+ s.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const id=b.dataset.back;delete st.filed[id];save();render();openQL(o)});
+}
+function openCompose({to,subj,q,att,share,conv}){
+ const s=openSheet('cm',`<div class="sh-h"><div class="ti"><b>${share?'Send':'New message'}</b><span>Nothing leaves this page</span></div><button class="x" data-x aria-label="Close">×</button></div>
+ <div class="row"><span>To</span>${to?`<span class="chip" style="width:auto"><i style="background:${to.col}">${esc(to.ini)}</i>${esc(to.t)}</span>`:'<input id="cto" placeholder="Name">'}</div>
+ <div class="row"><span>Subject</span><input id="csub" value="${esc(subj)}"></div>
+ ${q?`<div class="qt">${esc(q)}</div>`:''}
+ <textarea id="cbody" placeholder="Write it in your own words…"></textarea>
+ ${att?`<div class="att">Attached: ${esc(att.t)}</div>`:''}
+ <div class="sh-f"><button class="btn" data-x>Discard</button><button class="btn pri" id="csend">Done</button></div>`);
+ setTimeout(()=>s.querySelector('#cbody').focus(),60);
+ s.querySelector('#csend').onclick=()=>{const txt=s.querySelector('#cbody').value.trim();tr('compose',to?to.id:'?',null,txt?'wrote '+txt.length+' chars':'empty');closeSheets();toast('Draft kept. Nothing was sent.')}}
+function openCompare(a,b,link){
+ const key=[a.id,b.id].sort().join('|');const rows=COMPARE[key];const old=a.id==='c2026'?a:b.id==='c2026'?b:a,nw=old===a?b:a;
+ let body;
+ if(rows)body=`<div class="cmp"><div class="hd">Clause</div><div class="hd">${esc(old.t)}</div><div class="hd">${esc(nw.t)}</div>${rows.map(r=>`<div class="c${r[3]?' chg':' same'}">${esc(r[0])}</div><div class="${r[3]?'chg':'same'}">${esc(r[1])}</div><div class="${r[3]?'chg':'same'}">${esc(r[2])}</div>`).join('')}</div><p class="note">Only the clauses that differ are highlighted.</p>`;
+ else body=`<p>${esc(link&&link.why||'')}</p>${(link&&link.ev||[]).map(([s,q])=>`<div class="ev"><q>${esc(q)}</q><small>${esc(BY[s]?BY[s].t:s)}</small></div>`).join('')}`;
+ openSheet('cp',`<div class="sh-h"><div class="ti"><b>${esc(link?link.hint:'Compare')}</b><span>${esc(a.t)} and ${esc(b.t)}</span></div><button class="x" data-x aria-label="Close">×</button></div><div class="sh-b">${body}</div>`,true)}
+
+/* ---------------- toast ---------------- */
+let tt=0;function toast(m,withUndo){$('#tmsg').textContent=m;$('#tundo').hidden=!withUndo;$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),withUndo?6000:4200)}
+$('#tundo').onclick=()=>{undo();$('#toast').classList.remove('on')};
+
+/* ---------------- mode + lab ---------------- */
+function syncMode(){$('#m-conv').setAttribute('aria-pressed',st.mode==='conv');$('#m-rel').setAttribute('aria-pressed',st.mode==='rel')}
+function setMode(m){if(m!=='conv'&&m!=='rel'||m===st.mode)return;if(demo)endDemo();if(drag)endCarry(false);st.mode=m;save();syncMode();tr('mode',m);toast(m==='conv'?'Ordinary drag and drop: no hints, and a drop does what the target’s type says.':'Relational drop: carry something and see what speaks.')}
+$('#m-conv').onclick=()=>setMode('conv');$('#m-rel').onclick=()=>setMode('rel');
+function resetDesk(){if(demo)endDemo();if(drag)endCarry(false);closeSheets();st=Object.assign(fresh(),{seen:true,mode:st.mode,reveal:st.reveal,placebo:st.placebo});undoFn=null;save();render();toast('Desk reset')}
+let labOpen=false,pop=null;
+function closePop(){if(pop){pop.remove();pop=null;labOpen=false;$('#labBtn').setAttribute('aria-expanded','false')}}
+$('#labBtn').onclick=e=>{e.stopPropagation();if(labOpen){closePop();return}labOpen=true;$('#labBtn').setAttribute('aria-expanded','true');pop=D.createElement('div');pop.className='pop';D.body.appendChild(pop);renderLab();pop.addEventListener('pointerdown',e=>e.stopPropagation())};
+D.addEventListener('pointerdown',e=>{if(pop&&!e.target.closest('.pop')&&!e.target.closest('#labBtn'))closePop()});
+function renderLab(){
+ if(!pop)return;const n=k=>trace.filter(e=>e.type===k).length;const dropsHint=trace.filter(e=>e.type==='drop'&&String(e.x).startsWith('hint')).length,dropsType=trace.filter(e=>e.type==='drop'&&String(e.x).startsWith('type')).length;
+ const opt=(grp,val,cur,b,s,dis)=>`<button data-g="${grp}" data-v="${val}" aria-pressed="${cur===val}"${dis?' disabled':''}><span><b>${b}</b><small>${s}</small></span></button>`;
+ pop.innerHTML=`<h5>How much speaks</h5><div class="opt">${opt('reveal','field',st.reveal,'Glow, words up close','Related things glow faintly; words appear as you approach.')}${opt('reveal','prox',st.reveal,'Words up close only','No glow. You only learn by moving near.')}${opt('reveal','all',st.reveal,'Everything at once','Every hint shows as soon as you pick something up.')}</div>
+ <h5>Controls</h5><div class="opt">${opt('placebo','on',st.placebo?'on':'off','Placebo trial',st.placebo?'On: 4 in 10 carries get hints shuffled between targets. You’re told afterwards.':'Off. Turn on to test whether wrong hints feel as convincing.')}</div>
+ <p class="note">Evidence check: ${AUTHCHECK.ok} of ${AUTHCHECK.ok+AUTHCHECK.bad.length} quotes found word for word in their sources.</p><h5>This session</h5><div class="stat"><div><b>${n('carry')}</b><span>carries</span></div><div><b>${n('hint')}</b><span>hints read</span></div><div><b>${n('preview')}</b><span>lingered</span></div><div><b>${dropsHint}</b><span>drops on a hint</span></div><div><b>${dropsType}</b><span>drops by type</span></div><div><b>${n('open')}</b><span>opened to check</span></div></div>
+ <div class="log">${trace.slice(-40).reverse().map(e=>`<div>${e.t}s · ${esc(e.type)} ${esc(BY[e.a]?BY[e.a].t:e.a||'')}${e.b?' → '+esc(BY[e.b]?BY[e.b].t:e.b):''}${e.x?' · '+esc(e.x):''}</div>`).join('')||'<div>Nothing yet.</div>'}</div>
+ <div class="opt" style="margin-top:12px"><button id="copyTr"><span><b>Copy session trace</b><small>Every pickup, hint, linger and drop, as text.</small></span></button><button id="reset"><span><b>Reset the desk</b><small>Puts everything back and clears pins and events.</small></span></button></div>`;
+ pop.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g,v=b.dataset.v;
+  if(g==='reveal'){st.reveal=v;save();tr('reveal',v)}
+  if(g==='placebo'){st.placebo=!st.placebo;save();tr('placebo',st.placebo?'on':'off')}
+  renderLab()});
+ pop.querySelector('#copyTr').onclick=async()=>{const txt=trace.map(e=>`${e.t}s ${e.type} ${e.a||''}${e.b?' -> '+e.b:''}${e.x?' | '+e.x:''}`).join('\n');try{await navigator.clipboard.writeText(txt);toast('Trace copied')}catch(e){toast('Copy was blocked here')}};
+ pop.querySelector('#reset').onclick=()=>{closePop();resetDesk()};
+}
+
+/* ---------------- embed: messages to the page, first-visit demonstration ---------------- */
+function isDirty(){return Object.keys(st.pos).length>0||Object.keys(st.filed).length>0||Object.values(st.pins).some(a=>a.length)||Object.values(st.events).some(a=>a.length)||st.equip}
+function post(extra){if(!EMBED||parent===window)return;try{parent.postMessage(Object.assign({type:'lab:state',compare:st.mode==='conv',dirty:isDirty()},extra||{}),location.origin)}catch(e){}}
+addEventListener('message',e=>{if(!EMBED||e.source!==parent||e.origin!==location.origin)return;const m=e.data||{};if(m.type==='lab:compare')setMode(m.on?'conv':'rel');else if(m.type==='lab:reset')resetDesk();else if(m.type==='lab:visible')playGhost()});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const easeIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const bez=(a,b,c,d,t)=>{const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d};
+let demo=null,demoDone=false,whisper=null,demoMoved=0;
+function anim(ms,fn){return new Promise(r=>{const t0=performance.now();const step=now=>{if(!demo||demo.stop)return r();const t=Math.min(1,(now-t0)/ms);fn(easeIO(t));t<1?requestAnimationFrame(step):r()};requestAnimationFrame(step)})}
+async function playGhost(){
+ if(demoDone||drag||sheet||st.mode!=='rel'||st.filed.rent||st.filed.income||!elOf('rent')||!icOf('income')||!icOf('d-2027-01-05'))return;demoDone=true;
+ if(RM){showWhisper();return}
+ const a=rectOf(icOf('rent')),m=rectOf(icOf('income')),b=rectOf(icOf('d-2027-01-05'));
+ const sx=a.x+a.w/2,sy=a.y+a.h/2,mx=m.x+m.w/2,my=m.y+m.h/2,ex=b.x+b.w/2,ey=b.y+b.h/2;
+ const g=D.createElement('div');g.className='gc';g.innerHTML='<svg width="20" height="24" viewBox="0 0 20 24"><path d="M2.5 1.8v17.6l4.6-4.3 3.2 7.1 3-1.4-3.1-6.9 6.3-.3z" fill="#000" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';lay.appendChild(g);
+ demo={g,stop:false};demoMoved=0;
+ const at=(x,y,k)=>{g.style.transform=`translate(${(x-3).toFixed(1)}px,${(y-2).toFixed(1)}px) scale(${k||1})`};
+ const fx=sx+90,fy=sy+170;at(fx,fy);
+ await anim(590,t=>{at(fx+(sx-fx)*t,fy+(sy-fy)*t);g.style.opacity=t});
+ if(!demo||demo.stop)return;
+ at(sx,sy,.86);await sleep(220);if(!demo||demo.stop)return;
+ press={o:BY.rent,el:elOf('rent'),pid:'demo',sx,sy};startCarry({x:sx,y:sy});press=null;drag.demo=true;
+ const go=(ms,p)=>anim(ms,t=>{if(!drag||!drag.demo)return;const x=bez(p[0],p[2],p[4],p[6],t),y=bez(p[1],p[3],p[5],p[7],t);drag.px=x;drag.py=y;drag.hist.push([performance.now(),x,y]);if(drag.hist.length>16)drag.hist.shift();at(x,y,.86)});
+ await go(1190,[sx,sy,sx+30,sy+110,mx-90,my-50,mx,my]);
+ if(demo&&!demo.stop)await sleep(1330);
+ if(demo&&!demo.stop)await go(1930,[mx,my,mx+20,my+250,ex-300,ey+10,ex,ey]);
+ if(demo&&!demo.stop)await sleep(1480);
+ if(demo&&!demo.stop)await go(1110,[ex,ey,ex-140,ey-170,sx+150,sy+10,sx,sy]);
+ endDemo();
+}
+function endDemo(){if(!demo)return;const g=demo.g;demo.stop=true;demo=null;if(drag&&drag.demo)endCarry(false);g.style.transition='opacity .3s';g.style.opacity=0;setTimeout(()=>g.remove(),330);setTimeout(showWhisper,250)}
+D.addEventListener('pointerdown',()=>{if(demo)endDemo()},true);
+D.addEventListener('pointermove',e=>{if(!demo||!e.isTrusted)return;demoMoved+=Math.abs(e.movementX||0)+Math.abs(e.movementY||0);if(demoMoved>240)endDemo()},true);
+function showWhisper(){if(whisper||drag||st.filed.rent||!elOf('rent'))return;const a=rectOf(icOf('rent'));whisper=D.createElement('div');whisper.className='wh';whisper.textContent='Try carrying this';lay.appendChild(whisper);whisper.style.transform=`translate(${(a.x+a.w/2-whisper.offsetWidth/2).toFixed(1)}px,${(a.y-26).toFixed(1)}px)`;requestAnimationFrame(()=>{if(whisper)whisper.style.opacity=1})}
+function hideWhisper(){if(!whisper)return;const w=whisper;whisper=null;w.style.opacity=0;setTimeout(()=>w.remove(),500)}
+
+/* ---------------- about ---------------- */
+function showAbout(){$('#about').hidden=false;$('#abGo').focus()}
+$('#aboutBtn').onclick=showAbout;$('#abGo').onclick=()=>{$('#about').hidden=true;st.seen=true;save();setTimeout(playGhost,500)};
+$('#abNotes').onclick=()=>{$('#about').hidden=true;openSheet('ql',`<div class="sh-h"><div class="ti"><b>Hypothesis and limits</b><span>Lab 01: relational drop</span></div><button class="x" data-x aria-label="Close">×</button></div><div class="sh-b">
+<h4>Hypothesis</h4><p>If what a drop means comes from what the two things contain, and is shown while you carry rather than after you drop, then carrying becomes a way of finding what matters that you didn't know to ask about. It costs nothing when you already know where something goes, because the gesture never changes.</p>
+<h4>Principles being tried</h4><ul><li>Intelligence lives in the rules of the interface, not in an assistant you address.</li><li>Stable objects, fluid meanings: nothing moves or changes until your hand commits.</li><li>Silence is the default. Only some things speak, and only up close.</li><li>Every hint is a claim you can check: linger to see its evidence, click to open the source.</li></ul>
+<h4>What this build can't tell us</h4><ul><li>The intelligence is assumed. Every hint was written in advance with full knowledge of the desk, so this tests how the interaction feels, not whether a model would find these links.</li><li>A desk staged so that one contract has many connections is kinder than a real desktop.</li><li>One person trying it on their own isn't evidence of a general effect. Comparing with Normal and with the placebo trial helps, but it isn't a study.</li><li>A real system would need permission to read everything on your machine. That cost isn't modelled here.</li></ul>
+<h4>Questions to bring back</h4><ul><li>Did you find something you wouldn't have thought to look for? Which hint, and would chat have surfaced it?</li><li>Did hints ever feel like noise? At what point?</li><li>Did lingering feel like asking? Did you notice hints change after you lingered?</li><li>In the placebo trial, did wrong hints feel wrong, or did you only notice when you checked the evidence?</li><li>When you already knew where something went, did the hints get in the way?</li></ul></div>`)};
+
+/* ---------------- boot ---------------- */
+render();fit();setTimeout(fit,50);
+syncMode();
+if(EMBED)post({ready:true});else if(!st.seen)showAbout();else setTimeout(playGhost,800);
+window.__lab={get st(){return st},trace,AUTHCHECK,BY,playGhost};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+[
+  {
+    "slug": "relational-drop",
+    "number": "01",
+    "title": "Relational drop",
+    "question": "What if dragging a file showed what it means to everything it passes?",
+    "date": "2026-12-15",
+    "compare": {
+      "label": "Compare with ordinary drag and drop",
+      "back": "Back to relational drop"
+    }
+  }
+]

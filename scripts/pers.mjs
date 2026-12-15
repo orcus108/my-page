@@ -136,6 +136,24 @@ const css = `
   button.milestone-logo:focus-visible+.milestone-copy .milestone-note,.milestone-logo[aria-expanded="true"]+.milestone-copy .milestone-note,.milestone.is-open .milestone-note{grid-template-rows:1fr;opacity:1;transform:translateY(0);margin-top:8px}
   @media(hover:hover){button.milestone-logo:hover img{transform:scale(1.04)}}
   .back{display:inline-block;margin-top:55px;font-size:14px;color:var(--soft)}
+  .experiments-collection .collection-note{margin:0;text-wrap:pretty}
+  .experiment{--stage:min(1200px,calc(100vw - 64px),calc((100vh - 150px) * 1200 / 760));margin-top:84px}
+  @supports(height:100svh){.experiment{--stage:min(1200px,calc(100vw - 64px),calc((100svh - 150px) * 1200 / 760))}}
+  .experiment+.experiment{margin-top:132px}
+  .experiment-head{display:grid;grid-template-columns:196px 1fr;column-gap:96px;margin-bottom:26px}
+  .experiment-number{font-size:16px;line-height:21px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .experiment-head h2{font-size:16px;line-height:21px;font-weight:450;margin:0}
+  .experiment-head p{font-size:16px;line-height:21px;color:var(--muted);margin:2px 0 0;max-width:464px;text-wrap:pretty}
+  .experiment-stage,.experiment-controls{width:var(--stage);margin-left:calc((100% - var(--stage)) / 2)}
+  .experiment-stage{position:relative;aspect-ratio:1200/760;border:1px solid var(--line);border-radius:3px;overflow:hidden;background:var(--paper)}
+  .experiment-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+  .experiment-controls{display:flex;align-items:center;gap:22px;padding-top:12px;font-size:14px;line-height:20px}
+  .experiment-controls button{appearance:none;border:0;background:none;padding:0;min-height:28px;font:inherit;color:var(--muted);cursor:pointer;transition:color 140ms ease-out,opacity 140ms ease-out}
+  .experiment-controls button:hover{color:var(--ink)}
+  .experiment-controls button:focus-visible{outline:1px solid currentColor;outline-offset:4px}
+  .experiment-controls .experiment-reset{margin-left:auto}
+  .experiment-head .experiment-mobile{display:none;font-size:14px;line-height:20px;margin:12px 0 0}
+  @media (max-width:999px),(max-height:559px),(pointer:coarse){.experiment-stage,.experiment-controls{display:none}.experiment-head .experiment-mobile{display:block}}
   @media(max-width:720px){
     .site{width:min(100% - 40px,560px)}
     .desktop-only{display:none}.mobile-only{display:inline}
@@ -151,6 +169,7 @@ const css = `
     .writing-collection .collection-item-summary{display:none}
     .article-layout{gap:30px}.article-meta{margin-bottom:4px}.article h1{font-size:22px}.prose{font-size:15px}
     .about-collection{padding-bottom:24px}.about-collection+.sub-footer{margin-top:24px}
+    .experiment{margin-top:56px}.experiment+.experiment{margin-top:64px}.experiment-head{grid-template-columns:1fr;row-gap:6px;margin-bottom:0}
     .about-highlights{margin-top:42px}.about-highlights-hint{display:inline}.about-highlights-hint .mobile-only{display:inline-block}.milestone{grid-template-columns:46px 1fr;gap:16px}.milestone-logo{width:46px;height:46px}.milestones::before{left:22.5px;top:23px;bottom:23px}
   }
   @media(max-width:430px){.site{width:calc(100% - 32px)}.nav{font-size:14px}.home-footer{font-size:11px}}
@@ -188,6 +207,16 @@ const js = `
   var markStart=[[20.2,17.8],[19.6,40.7],[21.7,71.6],[31,84.7],[33.2,88.2],[35.5,87.6],[37.6,84.2],[49.6,62],[62,35],[73.7,10.3],[44.8,100.8],[50,88.6],[63,57.8],[69.2,47.9],[71.1,44.6],[73.7,45.2],[74.3,48.3],[75.6,53.7],[73.3,75.4],[75.6,79.1],[77,81.5],[79.5,79.3],[81.5,76.8],[87.5,65.5],[98.5,44.6],[105.3,47.3],[103,67],[91.5,104],[98.7,115.6]].flat();
   var markInfinity=[[64,64],[48,36],[20,36],[20,64],[20,92],[48,92],[64,64],[64,64],[64,64],[64,64],[64,64],[80,36],[108,36],[108,64],[108,92],[80,92],[64,64],[64,64],[64,64],[64,64],[64,64],[64,64],[64,64],[64,64],[64,64],[64,64],[64,64],[64,64],[64,64]].flat();
   function markPath(v){return 'M'+v[0]+' '+v[1]+' C'+v[2]+' '+v[3]+' '+v[4]+' '+v[5]+' '+v[6]+' '+v[7]+' C'+v[8]+' '+v[9]+' '+v[10]+' '+v[11]+' '+v[12]+' '+v[13]+' C'+v[14]+' '+v[15]+' '+v[16]+' '+v[17]+' '+v[18]+' '+v[19]+' M'+v[20]+' '+v[21]+' C'+v[22]+' '+v[23]+' '+v[24]+' '+v[25]+' '+v[26]+' '+v[27]+' C'+v[28]+' '+v[29]+' '+v[30]+' '+v[31]+' '+v[32]+' '+v[33]+' C'+v[34]+' '+v[35]+' '+v[36]+' '+v[37]+' '+v[38]+' '+v[39]+' C'+v[40]+' '+v[41]+' '+v[42]+' '+v[43]+' '+v[44]+' '+v[45]+' C'+v[46]+' '+v[47]+' '+v[48]+' '+v[49]+' '+v[50]+' '+v[51]+' C'+v[52]+' '+v[53]+' '+v[54]+' '+v[55]+' '+v[56]+' '+v[57]}
+  document.querySelectorAll('.experiment').forEach(function(section){
+    var frame=section.querySelector('iframe');if(!frame)return;
+    var compare=section.querySelector('[data-compare]'),reset=section.querySelector('[data-reset]'),ready=false,seen=false,played=false,timer;
+    function send(message){if(frame.contentWindow)frame.contentWindow.postMessage(message,location.origin)}
+    function play(){if(ready&&seen&&!played){played=true;send({type:'lab:visible'})}}
+    window.addEventListener('message',function(event){if(event.source!==frame.contentWindow||event.origin!==location.origin)return;var data=event.data||{};if(data.type!=='lab:state')return;if(data.ready)ready=true;if(compare){compare.dataset.on=data.compare?'1':'';compare.textContent=data.compare?compare.dataset.back:compare.dataset.label}if(reset)reset.hidden=!data.dirty;play()});
+    if(compare)compare.addEventListener('click',function(){send({type:'lab:compare',on:!compare.dataset.on})});
+    if(reset)reset.addEventListener('click',function(){send({type:'lab:reset'})});
+    if('IntersectionObserver' in window)new IntersectionObserver(function(entries){entries.forEach(function(entry){window.clearTimeout(timer);if(entry.intersectionRatio>=.9)timer=window.setTimeout(function(){seen=true;play()},350)})},{threshold:[0,.9,1]}).observe(frame);
+  });
   document.querySelectorAll('.mark').forEach(function(mark){var line=mark.querySelector('.mark-motion-path');if(!line)return;var values=markStart.slice(),frame;line.setAttribute('d',markPath(values));function move(destination){window.cancelAnimationFrame(frame);var from=values.slice(),began=performance.now();function tick(now){var progress=Math.min((now-began)/260,1),eased=1-Math.pow(1-progress,4);values=from.map(function(n,index){return n+(destination[index]-n)*eased});line.setAttribute('d',markPath(values));if(progress<1)frame=window.requestAnimationFrame(tick)}frame=window.requestAnimationFrame(tick)}mark.addEventListener('pointerenter',function(){if(markMotionQuery&&markMotionQuery.matches)move(markInfinity)});mark.addEventListener('pointerleave',function(){if(markMotionQuery&&markMotionQuery.matches)move(markStart)})});
 `;
 
@@ -446,6 +475,19 @@ export async function buildPersSite({ rootDir, root, projects, posts, aboutHtml,
   const aboutDescription = "About Vedant Misra, an IIT Madras student and product-first builder making consumer-facing AI products from India.";
   await fs.writeFile(path.join(out, "about", "index.html"), shell({ title: "About", depth: 1, active: "about", footer: true, description: aboutDescription, pathName: route("about/"), feedPath: route("feed.xml"), siteUrl, image: route("assets/social-card.png"), structuredData: [person, { "@type": "ProfilePage", "@id": `${absoluteUrl(siteUrl, route("about/"))}#profile`, url: absoluteUrl(siteUrl, route("about/")), name: "About Vedant Misra", description: aboutDescription, mainEntity: { "@id": personId }, isPartOf: { "@id": websiteId }, inLanguage: SITE_CONFIG.language }, breadcrumb(siteUrl, [{ name: "Home", path: route() }, { name: "About", path: route("about/") }])], body: `<main class="page collection about-collection"><div><h1>About</h1><div class="socials about-side-socials"><a href="mailto:${EMAIL}">email</a><span class="separator" aria-hidden="true">·</span><a href="${X_URL}" target="_blank" rel="noopener noreferrer">x (twitter)</a><span class="separator" aria-hidden="true">·</span><a href="${LINKEDIN_URL}" target="_blank" rel="noopener noreferrer">linkedin</a></div></div><div>${aboutIntro}${aboutHighlights}</div></main>` }));
   sitemapEntries.push({ path: route("about/") });
+
+  // Each experiment is a self-contained page in content/experiments/, shown on the experiments page in an iframe.
+  const experimentsDir = path.join(rootDir, "content", "experiments");
+  const experiments = JSON.parse(await fs.readFile(path.join(experimentsDir, "experiments.json"), "utf8"));
+  for (const experiment of experiments) {
+    await fs.mkdir(path.join(out, "experiments", experiment.slug), { recursive: true });
+    await fs.copyFile(path.join(experimentsDir, `${experiment.slug}.html`), path.join(out, "experiments", experiment.slug, "index.html"));
+  }
+  const experimentSections = experiments.map((experiment) => `<section class="experiment" id="${esc(experiment.slug)}" aria-labelledby="experiment-${esc(experiment.slug)}"><header class="experiment-head"><span class="experiment-number">${esc(experiment.number)}</span><div><h2 id="experiment-${esc(experiment.slug)}">${esc(experiment.title)}</h2><p>${esc(experiment.question)}</p><p class="experiment-mobile">This one needs a wider screen and a mouse or trackpad.</p></div></header><div class="experiment-stage"><iframe src="${esc(experiment.slug)}/?embed" title="${esc(experiment.title)}, an interactive experiment" loading="lazy"></iframe></div><div class="experiment-controls" role="group" aria-label="${esc(experiment.title)}">${experiment.compare ? `<button type="button" data-compare data-label="${esc(experiment.compare.label)}" data-back="${esc(experiment.compare.back)}">${esc(experiment.compare.label)}</button>` : ""}<button type="button" class="experiment-reset" data-reset hidden>Reset</button></div></section>`).join("");
+  const experimentsDescription = "Interactive experiments by Vedant Misra on how software could work if intelligence were a given.";
+  await fs.writeFile(path.join(out, "experiments", "index.html"), shell({ title: "Experiments", depth: 1, footer: true, description: experimentsDescription, pathName: route("experiments/"), feedPath: route("feed.xml"), siteUrl, image: route("assets/social-card.png"), structuredData: [{ "@type": "CollectionPage", url: absoluteUrl(siteUrl, route("experiments/")), name: "Experiments by Vedant Misra", description: experimentsDescription, creator: { "@id": personId }, isPartOf: { "@id": websiteId }, inLanguage: SITE_CONFIG.language }, breadcrumb(siteUrl, [{ name: "Home", path: route() }, { name: "Experiments", path: route("experiments/") }])], body: `<main class="page"><div class="collection experiments-collection"><h1>Experiments</h1><div><p class="collection-note">How software could work if intelligence were a given</p></div></div>${experimentSections}</main>` }));
+  sitemapEntries.push({ path: route("experiments/"), lastmod: latestDate(experiments) });
+
   await writeAtomFeed({ out, posts, siteUrl, route });
   return sitemapEntries;
 }

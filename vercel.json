@@ -39,6 +39,16 @@
       "permanent": true
     },
     {
+      "source": "/experiments",
+      "destination": "/experiments/",
+      "permanent": true
+    },
+    {
+      "source": "/experiments/index.html",
+      "destination": "/experiments/",
+      "permanent": true
+    },
+    {
       "source": "/pers",
       "destination": "/",
       "permanent": true
