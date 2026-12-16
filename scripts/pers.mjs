@@ -264,7 +264,7 @@ async function writeHome({
   person,
   latestSiteDate,
 }) {
-  const homeWritingSlugs = ["what-should-software-look-like-now", "the-work-and-the-worker"];
+  const homeWritingSlugs = ["what-should-software-look-like-now", "the-work-and-the-worker", "broke-countries-build-different"];
   const latestWriting = homeWritingSlugs
     .map((slug) => posts.find((post) => post.slug === slug))
     .filter(Boolean);
