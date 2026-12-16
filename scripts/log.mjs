@@ -1,10 +1,8 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { rootDir } from "./lib/paths.mjs";
 import { execSync } from "node:child_process";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const rootDir = path.resolve(__dirname, "..");
 const logsFile = path.join(rootDir, "content", "logs.md");
 
 const message = process.argv.slice(2).join(" ").trim();

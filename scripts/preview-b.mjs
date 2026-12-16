@@ -1,3 +1,7 @@
+import { rootDir, contentDir, projectsDir, blogDir } from "./lib/paths.mjs";
+import { loadCollection, loadLogs, formatDate } from "./lib/content.mjs";
+import { markdownToHtml, escapeHtml } from "./lib/markdown.mjs";
+import { ensureDir, writeFile, vercelAnalyticsScript } from "./lib/legacy-helpers.mjs";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { lightboxStyles, lightboxScript } from "./lightbox.mjs";
@@ -482,20 +486,7 @@ ${lightboxScript()}
 </html>`;
 }
 
-export async function buildPreviewB({
-  rootDir,
-  contentDir,
-  projectsDir,
-  blogDir,
-  loadCollection,
-  loadLogs,
-  markdownToHtml,
-  escapeHtml,
-  formatDate,
-  ensureDir,
-  writeFile,
-  vercelAnalyticsScript,
-}) {
+export async function buildPreviewB() {
   const previewRoot = path.join(rootDir, "preview-b");
   const projects = await loadCollection(projectsDir, "project");
   const posts = await loadCollection(blogDir, "blog");
@@ -558,7 +549,7 @@ export async function buildPreviewB({
       <div class="landing-intro">
         <div class="landing-intro-inner">
           <h1 class="landing-name">${escapeHtml(homeConfig.hero.name)}</h1>
-          <p class="landing-bio">${escapeHtml(homeConfig.hero.bio)}</p>
+          <p class="landing-bio">${escapeHtml(homeConfig.hero.bio ?? homeConfig.hero.thesis)}</p>
         </div>
       </div>
     </section>

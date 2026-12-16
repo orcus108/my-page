@@ -31,21 +31,26 @@ summary: One-line summary
 Write your post here.
 ```
 
-## Build pages
-Run:
+## Build and test
 
-```bash
-npm run build
-```
+Run `npm ci` to install dependencies. Vercel runs `npm run build` and serves `site/`.
+The build renders into a temporary directory before replacing the previous output.
+Edit source files directly, since rebuilding replaces generated files.
 
-This regenerates:
-- `site/`
-- `index.html`
-- `projects/*.html`
-- `blog/*.html`
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Test content parsing and render the production site in a temporary directory |
+| `npm run build` | Generate the production site in `site/` |
+| `npm run dashboard` | Edit content locally at http://localhost:4321 |
+| `npm run audit:seo` | Check metadata in the existing production output |
+| `npm run build:preview` | Generate the alternate design in `preview-b/` |
+| `npm run build:legacy` | Regenerate the older root pages, including `blog/`, `projects/`, `about/` and `logs/` |
 
-Vercel serves `site/`. `legacy-site/` preserves a static snapshot of the older deployed site for rollback.
+## Source layout
 
-## Notes
-- Social links are placeholders (`#`) in the header on all pages.
-- Theme preference is persisted using `localStorage`.
+- `scripts/build.mjs` selects the build target. The production pipeline lives in `scripts/site.mjs`.
+- `scripts/pers.mjs` renders production pages and the Atom feed. Browser CSS and JavaScript live in `scripts/assets/`.
+- `scripts/lib/` contains the content loader, Markdown renderer, image processing and sitemap helpers.
+- `scripts/compat/` preserves older published asset URLs. The current pages use `pers.css` and `pers.js`.
+- `scripts/dashboard.mjs` serves the local editor in `scripts/dashboard.html`.
+- `legacy-site/` is a separate static rollback snapshot.

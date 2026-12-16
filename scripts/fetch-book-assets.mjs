@@ -4,12 +4,11 @@
  * Covers: Open Library, Penguin/Random House, Barnes & Noble, Simon & Schuster CDN.
  * Spines: opencover.jp (tries primary ISBN + Open Library edition ISBNs).
  */
+import { slugify, isbn10 } from "./lib/identifiers.mjs";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { rootDir as root } from "./lib/paths.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const root = path.join(__dirname, "..");
 const booksJsonPath = path.join(root, "content", "preview", "books.json");
 const booksDir = path.join(root, "content", "preview", "books");
 
@@ -17,22 +16,8 @@ const UA = "pers-bookshelf/1.0 (contact: local)";
 const MIN_COVER_BYTES = 4000;
 const MIN_SPINE_BYTES = 1000;
 
-function slugify(s) {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-}
-
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
-}
-
-function isbn10(isbn13) {
-  if (!isbn13 || String(isbn13).length !== 13 || !String(isbn13).startsWith("978")) return null;
-  const core = String(isbn13).slice(3, 12);
-  let sum = 0;
-  for (let i = 0; i < 9; i++) sum += Number(core[i]) * (10 - i);
-  const rem = (11 - (sum % 11)) % 11;
-  const check = rem === 10 ? "X" : String(rem);
-  return core + check;
 }
 
 async function fetchJson(url, retries = 3) {

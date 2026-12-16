@@ -1,9 +1,8 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { rootDir } from "./lib/paths.mjs";
 import { SITE_CONFIG } from "./lib/site-config.mjs";
 
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sitemapPath = path.join(rootDir, "site", "sitemap.xml");
 const sitemap = await fs.readFile(sitemapPath, "utf8");
 const urlList = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);

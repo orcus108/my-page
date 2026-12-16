@@ -1,24 +1,13 @@
 // shared book lookup + cover/colour helpers used by the dashboard (and reusable by
 // the bulk fetch script). zero deps beyond jpeg-js for dominant-colour extraction.
+import { slugify, isbn10 } from "./identifiers.mjs";
+export { slugify };
 import jpeg from "jpeg-js";
 
 const UA = "pers-bookshelf/1.0 (contact: local)";
 const MIN_COVER_BYTES = 4000;
 
-export function slugify(s) {
-  return String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-}
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function isbn10(isbn13) {
-  if (!isbn13 || String(isbn13).length !== 13 || !String(isbn13).startsWith("978")) return null;
-  const core = String(isbn13).slice(3, 12);
-  let sum = 0;
-  for (let i = 0; i < 9; i++) sum += Number(core[i]) * (10 - i);
-  const rem = (11 - (sum % 11)) % 11;
-  return core + (rem === 10 ? "X" : String(rem));
-}
 
 async function fetchJson(url, retries = 3) {
   for (let i = 0; i < retries; i++) {

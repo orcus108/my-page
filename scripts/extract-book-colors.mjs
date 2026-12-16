@@ -13,11 +13,9 @@
  */
 import fs from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { rootDir as root } from "./lib/paths.mjs";
 import jpeg from "jpeg-js";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const root = path.join(__dirname, "..");
 const previewDir = path.join(root, "content", "preview");
 const booksJsonPath = path.join(previewDir, "books.json");
 
