@@ -30,13 +30,13 @@
     },
     {
       "source": "/projects",
-      "destination": "/projects/",
-      "permanent": true
+      "destination": "/",
+      "permanent": false
     },
     {
-      "source": "/projects/index.html",
-      "destination": "/projects/",
-      "permanent": true
+      "source": "/projects/:path*",
+      "destination": "/",
+      "permanent": false
     },
     {
       "source": "/experiments",
@@ -65,12 +65,42 @@
     },
     {
       "source": "/work",
-      "destination": "/projects/",
-      "permanent": true
+      "destination": "/",
+      "permanent": false
     },
     {
       "source": "/work/:path*",
-      "destination": "/projects/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/writing/illusion-of-understanding-in-age-of-llms.html",
+      "destination": "/writing/",
+      "permanent": true
+    },
+    {
+      "source": "/writing/illusion-of-understanding-in-age-of-llms",
+      "destination": "/writing/",
+      "permanent": true
+    },
+    {
+      "source": "/writing/ai-in-healthcare.html",
+      "destination": "/writing/",
+      "permanent": true
+    },
+    {
+      "source": "/writing/ai-in-healthcare",
+      "destination": "/writing/",
+      "permanent": true
+    },
+    {
+      "source": "/writing/what-if-the-future-goes-right.html",
+      "destination": "/writing/",
+      "permanent": true
+    },
+    {
+      "source": "/writing/what-if-the-future-goes-right",
+      "destination": "/writing/",
       "permanent": true
     }
   ],
@@ -78,13 +108,19 @@
     {
       "source": "/assets/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     },
     {
       "source": "/images/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     }
   ]
